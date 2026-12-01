@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIU ZHIYUAN · AI 데이터 서사 &amp; Vibe Coding 포트폴리오</title>
+  <meta name="description" content="문제 인식부터 AI 협업·시행착오·배포까지 한 페이지에 기록한 LIU ZHIYUAN(유지원)의 프로젝트 포트폴리오" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <div class="hero-top">
+        <span class="course-badge" id="owner-course"></span>
+        <div class="hero-links">
+          <a id="github-link" href="#" target="_blank" rel="noopener noreferrer">GitHub 프로필 ↗</a>
+          <a id="email-link" href="#">Email</a>
+        </div>
+      </div>
+      <h1 id="owner-name"></h1>
+      <p class="affiliation" id="owner-affiliation"></p>
+      <p class="tagline" id="owner-tagline"></p>
+      <p class="intro" id="owner-intro"></p>
+
+      <div class="stats" id="stats" aria-label="포트폴리오 요약"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="toolbar" aria-label="프로젝트 필터 및 검색">
+      <div class="filters" id="category-filters" role="tablist"></div>
+      <div class="toolbar-right">
+        <label class="toggle-demo">
+          <input type="checkbox" id="demo-only" />
+          <span>라이브 데모만 보기</span>
+        </label>
+        <input
+          type="search"
+          id="search-input"
+          class="search-input"
+          placeholder="프로젝트·기술·문제 키워드 검색..."
+          aria-label="프로젝트 검색"
+        />
+      </div>
+    </section>
+
+    <section class="projects-list" id="projects-list" aria-live="polite"></section>
+
+    <section class="system-note" aria-label="확장 가능한 포트폴리오 구조">
+      <details>
+        <summary>
+          <span>이 포트폴리오에 새 프로젝트를 추가하는 방법 (코드 수정 없이 확장)</span>
+          <span class="summary-hint">projects.json 구조 보기</span>
+        </summary>
+        <div class="system-note-body">
+          <p>
+            모든 프로젝트 카드와 스토리(Why · Problem · Iteration · Result)는
+            <code>projects.json</code> 파일에서 자동으로 렌더링됩니다.
+            앞으로 새 프로젝트를 만들면 HTML/CSS를 건드리지 않고 <code>projects.json</code> 배열에
+            항목 하나만 추가해 <code>git push</code>하면 즉시 페이지에 반영됩니다.
+          </p>
+          <pre><code>{
+  "id": "new-project",
+  "title": "새 프로젝트 이름",
+  "period": "2027 · 개인 프로젝트",
+  "category": "venture",
+  "summary": "한 줄 요약",
+  "role": "본인 역할",
+  "tags": ["Python", "AI"],
+  "demoUrl": "https://...",
+  "repoUrl": "https://github.com/...",
+  "story": {
+    "why": "왜 만들었는지",
+    "problem": "직면한 문제",
+    "iteration": "AI 협업·시행착오·수정 과정",
+    "result": "최종 결과와 검증"
+  }
+}</code></pre>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>LIU ZHIYUAN (유지원) · AI 데이터 서사 &amp; Vibe Coding Portfolio</span>
+      <span>Built as a single-page JSON-driven archive on GitHub Pages</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
