@@ -103,7 +103,6 @@
   }
 
   function buildStage(p) {
-    const demos = demoListOf(p);
     const stage = el("div", "stage");
     stage.setAttribute("role", "button");
     stage.setAttribute("tabindex", "0");
@@ -116,8 +115,6 @@
     img.loading = p.featured ? "eager" : "lazy";
     frame.appendChild(img);
     stage.appendChild(frame);
-
-    stage.appendChild(el("span", "stage-badge", demos.length > 0 ? "LIVE DEMO" : "DESKTOP APP"));
 
     const open = () => openStoryModal(p);
     stage.addEventListener("click", open);
@@ -166,16 +163,20 @@
       card.appendChild(buildStage(p));
 
       const content = el("div", "card-content");
-      content.appendChild(el("div", "card-kicker", p.period));
+      const demos = demoListOf(p);
+      const repos = repoListOf(p);
+      const kickerRow = el("div", "card-kicker-row");
+      kickerRow.appendChild(el("span", "card-kicker", p.period));
+      kickerRow.appendChild(
+        el("span", `status-pill${demos.length > 0 ? " live" : ""}`, demos.length > 0 ? "LIVE DEMO" : "DESKTOP APP")
+      );
+      content.appendChild(kickerRow);
       content.appendChild(el("h3", "card-title", p.title));
       content.appendChild(el("p", "card-summary", p.summary));
       content.appendChild(el("p", "card-highlight", p.highlight));
 
       const footer = el("div", "card-footer");
       const links = el("div", "card-links");
-
-      const demos = demoListOf(p);
-      const repos = repoListOf(p);
 
       if (demos.length > 0) {
         demos.forEach((d) => {
@@ -295,7 +296,7 @@
   async function init() {
     const root = document.getElementById("projects-root");
     try {
-      const res = await fetch("projects.json?v=6");
+      const res = await fetch("projects.json?v=7");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       state.data = await res.json();
       renderHero(state.data);

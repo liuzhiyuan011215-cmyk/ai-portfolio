@@ -402,25 +402,22 @@
     <header class="bg-white ruler-border-b sticky top-0 z-20">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
         
-        <div class="flex items-center space-x-2.5 sm:space-x-3">
-          <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-700 text-white">TF/PROF</span>
-          <div class="h-4 w-px bg-neutral-200"></div>
-          <div class="font-mono text-xs tracking-tight text-neutral-800">
+        <div class="flex items-center space-x-2.5 sm:space-x-3 min-w-0">
+          <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-700 text-white shrink-0">TF/PROF</span>
+          <div class="h-4 w-px bg-neutral-200 shrink-0"></div>
+          <div class="font-mono text-xs tracking-tight text-neutral-800 whitespace-nowrap truncate">
             <span class="text-neutral-400">INSTRUCTOR /</span> 박교수 (Prof. Park)
           </div>
         </div>
 
-        <div class="flex items-center space-x-2">
-          <button onclick="openNewAssignmentModal()" class="px-2.5 sm:px-3 py-1 text-xs font-mono rounded btn-cobalt flex items-center gap-1 shadow-sm font-semibold" title="신규 과제 출제">
-            <span>➕</span> <span class="hidden sm:inline">새 과제</span> 출제
-          </button>
-          <button onclick="downloadGradeCSV()" class="px-2.5 py-1 text-xs font-mono rounded btn-secondary flex items-center gap-1" title="엑셀 호환 CSV 성적부 다운로드">
+        <div class="flex items-center space-x-2 shrink-0">
+          <button onclick="downloadGradeCSV()" class="px-2.5 py-1 text-xs font-mono rounded btn-secondary flex items-center gap-1 whitespace-nowrap shrink-0" title="엑셀 호환 CSV 성적부 다운로드">
             <span>📊</span> <span class="hidden sm:inline">성적표</span> CSV
           </button>
-          <button onclick="downloadBatchZip()" class="px-2.5 sm:px-3 py-1 text-xs font-mono rounded btn-secondary flex items-center gap-1 shadow-sm" title="전체 수강생 과제 일괄 압축 다운로드">
-            <span>📦</span> <span class="hidden sm:inline">전체 과제</span> ZIP
+          <button onclick="downloadBatchZip()" class="px-2.5 sm:px-3 py-1 text-xs font-mono rounded btn-secondary flex items-center gap-1 shadow-sm whitespace-nowrap shrink-0" title="전체 수강생 과제 일괄 다운로드">
+            <span>📦</span> <span class="hidden sm:inline">제출 목록</span>
           </button>
-          <button onclick="logoutSession()" class="px-2.5 py-1 text-xs font-mono rounded btn-secondary text-neutral-600 hover:text-red-700">
+          <button onclick="logoutSession()" class="px-2.5 py-1 text-xs font-mono rounded btn-secondary text-neutral-600 hover:text-red-700 whitespace-nowrap shrink-0">
             로그아웃
           </button>
         </div>
@@ -921,7 +918,12 @@
         const res = await fetch("/api/session");
         const data = await res.json();
         
-        if (data.lan_ip) {
+        if (data.demo_mode) {
+          const lanEl = document.getElementById("lan-display-url");
+          if (lanEl) lanEl.innerText = "GitHub Pages 데모 모드 (브라우저 저장)";
+          const stuLan = document.getElementById("stu-lan-badge");
+          if (stuLan) stuLan.innerText = "DEMO MODE";
+        } else if (data.lan_ip) {
           const urlStr = `http://${data.lan_ip}:5000`;
           const lanEl = document.getElementById("lan-display-url");
           if (lanEl) lanEl.innerText = urlStr;
@@ -1448,6 +1450,10 @@
       list.forEach(item => {
         const tr = document.createElement("tr");
         tr.className = item.is_submitted ? "hover:bg-neutral-50 transition-colors" : "bg-amber-50/20 hover:bg-amber-50/40 transition-colors";
+
+        const statusTag = item.is_submitted
+          ? `<span class="px-2 py-0.5 text-[10px] font-semibold rounded bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">제출완료</span>`
+          : `<span class="px-2 py-0.5 text-[10px] font-semibold rounded bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">미제출</span>`;
 
         let filenameLabel = item.filename;
         if (item.filename && (item.filename.includes("_text_submission.txt") || item.filename.includes("_제출내용.txt"))) {

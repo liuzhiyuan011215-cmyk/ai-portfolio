@@ -128,7 +128,8 @@
       return jsonRes({
         is_auth: Boolean(db.user),
         user: db.user,
-        lan_ip: "GitHub Pages 데모",
+        demo_mode: true,
+        lan_ip: "",
         port: "HTTPS",
         is_grade_published: db.is_grade_published
       });
