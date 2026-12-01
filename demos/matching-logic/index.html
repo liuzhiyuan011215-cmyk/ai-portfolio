@@ -1,0 +1,1836 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta property="og:title" content="소개팅 매칭 로직 · 인연(因緣)">
+<meta property="og:description" content="필터링 · 유사도 · 가중치 기반 이상형 매칭 알고리즘 실습 데모">
+<title>소개팅 매칭 로직 · 인연(因緣)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,700&family=Noto+Serif+KR:wght@600;700;900&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+/* Hallmark · genre: editorial matchmaking · theme: "홍실과 먹, 인연의 장부" (light only)
+ * paper oklch(97.6% 0.004 250) · card oklch(99.7% 0.002 250) · ink oklch(22% 0.015 260) · thread oklch(55% 0.19 25)
+ * display Noto Serif KR · body Pretendard · figure Fraunces
+ */
+:root {
+  --color-paper:         oklch(97.6% 0.004 250);
+  --color-card:          oklch(99.7% 0.002 250);
+  --color-paper-2:       oklch(95%   0.006 250);
+  --color-rule:          oklch(89%   0.008 250);
+  --color-rule-strong:   oklch(82%   0.010 250);
+  --color-muted:         oklch(48%   0.014 250);
+  --color-ink:           oklch(22%   0.015 260);
+  --color-ink-2:         oklch(32%   0.015 260);
+  --color-thread:        oklch(55%   0.19  25);
+  --color-thread-2:      oklch(96%   0.022 25);
+  --color-thread-border: oklch(85%   0.075 25);
+  --color-thread-ink:    oklch(44%   0.17  25);
+  --color-focus:         oklch(55%   0.19  25);
+
+  color-scheme: light;
+
+  --font-display: "Noto Serif KR", "AppleMyungjo", serif;
+  --font-body:    "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", -apple-system, sans-serif;
+  --font-figure:  "Fraunces", "Noto Serif KR", serif;
+
+  --text-xs:   0.8125rem;
+  --text-sm:   0.875rem;
+  --text-base: 1rem;
+  --text-lg:   1.2rem;
+  --text-xl:   clamp(1.35rem, 1.6vw + 0.75rem, 1.85rem);
+  --text-stat: clamp(2.75rem, 3.8vw + 1rem, 4.1rem);
+
+  --space-2xs: 0.25rem;
+  --space-xs:  0.5rem;
+  --space-sm:  0.75rem;
+  --space-md:  1rem;
+  --space-lg:  1.5rem;
+  --space-xl:  2rem;
+  --space-2xl: 3rem;
+
+  --radius-sm: 6px;
+  --radius:    10px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 3px oklch(22% 0.015 260 / 0.04), 0 12px 32px -12px oklch(22% 0.015 260 / 0.08);
+  --dur-micro: 140ms;
+  --dur-long:  420ms;
+  --ease-out:  cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: 400 var(--text-base)/1.65 var(--font-body);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  margin: 0;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  word-break: keep-all;
+}
+p { margin: 0; word-break: keep-all; }
+.num { font-variant-numeric: tabular-nums; }
+.nw { white-space: nowrap; }
+
+/* 상단 헤더 (.mast) */
+.mast-wrap {
+  background: var(--color-card);
+  border-bottom: 1px solid var(--color-rule);
+}
+.mast {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-md) var(--space-lg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+.mast-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+.brand-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font: 700 1.125rem/1 var(--font-display);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+.mast-sub {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  padding-left: var(--space-sm);
+  border-left: 1px solid var(--color-rule);
+}
+.mast-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-size: var(--text-sm);
+  flex-wrap: wrap;
+}
+.user-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font-weight: 600;
+  font-size: var(--text-xs);
+}
+.user-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-thread);
+}
+.btn-step-toggle {
+  min-height: 34px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-thread-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-thread-2);
+  color: var(--color-thread-ink);
+  font: 600 var(--text-xs) var(--font-body);
+  cursor: pointer;
+}
+.btn-step-toggle:hover {
+  background: oklch(93% 0.035 25);
+}
+.btn-logout {
+  min-height: 34px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  color: var(--color-ink-2);
+  font: 500 var(--text-xs) var(--font-body);
+  cursor: pointer;
+}
+.btn-logout:hover {
+  background: var(--color-paper-2);
+  border-color: var(--color-muted);
+  color: var(--color-ink);
+}
+
+/* 상단 진행 단계 & 현재 적용 조건 요약 바 */
+.wizard-banner {
+  max-width: 1280px;
+  margin: var(--space-md) auto 0;
+  padding: 0 var(--space-lg);
+}
+@media (max-width: 999px) {
+  .wizard-banner { padding: 0 var(--space-md); }
+}
+.wizard-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: 0.75rem var(--space-lg);
+  background: var(--color-card);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px oklch(22% 0.015 260 / 0.03);
+  flex-wrap: wrap;
+}
+.wizard-steps {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+}
+.w-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  color: var(--color-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  font-weight: 500;
+  cursor: pointer;
+  min-height: 32px;
+}
+.w-step:hover {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.w-step.active {
+  background: var(--color-thread-2);
+  border-color: var(--color-thread-border);
+  color: var(--color-thread-ink);
+  font-weight: 700;
+}
+.w-step span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  color: var(--color-card);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.w-step.active span {
+  background: var(--color-thread);
+}
+.w-arrow { color: var(--color-muted); font-size: var(--text-xs); }
+.wizard-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+}
+.cond-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cond-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  color: var(--color-ink-2);
+  font-size: 0.75rem;
+}
+.cond-pill b {
+  color: var(--color-ink);
+  font-weight: 600;
+}
+.btn-edit-cond {
+  min-height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-thread-border);
+  background: var(--color-card);
+  color: var(--color-thread-ink);
+  font: 600 0.75rem var(--font-body);
+  cursor: pointer;
+}
+.btn-edit-cond:hover {
+  background: var(--color-thread-2);
+}
+body.step-setup .btn-edit-cond {
+  display: none;
+}
+
+/* 전체 페이지 컨테이너: Step 2에서는 조건 설정(aside)을 숨기고 메인 화면만 100% 활용 */
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-md) var(--space-lg) var(--space-2xl);
+}
+@media (max-width: 999px) {
+  .page {
+    padding: var(--space-md) var(--space-md) var(--space-xl);
+  }
+}
+
+/* Step 2 기본 상태: 조건 설정 패널(aside)은 숨김 처리하여 우측 중복 노출 제거 */
+aside {
+  display: none;
+}
+
+/* Step 1 (조건 설정 집중 모드): main을 숨기고 조건 설정 카드를 중앙에 넓고 쾌적하게 배치 */
+body.step-setup main {
+  display: none;
+}
+body.step-setup aside {
+  display: block;
+  max-width: 880px;
+  margin: var(--space-sm) auto 0;
+  background: var(--color-card);
+  border: 1px solid var(--color-rule);
+  border-top: 3px solid var(--color-thread);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-card);
+}
+@media (max-width: 640px) {
+  body.step-setup aside {
+    padding: var(--space-lg) var(--space-md);
+  }
+}
+
+.setup-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--color-rule);
+}
+.setup-head h2 {
+  font-size: 1.4rem;
+}
+.setup-head p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin-top: 4px;
+}
+.setup-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: var(--space-xl);
+  margin-top: var(--space-lg);
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .setup-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-lg);
+  }
+}
+.setup-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+.setup-box {
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+  padding: var(--space-lg);
+}
+.setup-cta {
+  margin-top: var(--space-xl);
+  padding-top: var(--space-md);
+  border-top: 1px solid var(--color-rule);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+.setup-preview {
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+.setup-preview b {
+  color: var(--color-thread-ink);
+}
+.btn-match-go {
+  min-height: 48px;
+  padding: 0 var(--space-xl);
+  background: var(--color-thread);
+  border-color: var(--color-thread);
+  color: var(--color-card);
+  font-size: var(--text-base);
+  font-weight: 700;
+  border-radius: var(--radius);
+}
+.btn-match-go:hover {
+  background: var(--color-thread-ink);
+  border-color: var(--color-thread-ink);
+}
+@media (max-width: 640px) {
+  .btn-match-go { width: 100%; }
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+/* 공통 카드 스타일 */
+.card-section {
+  background: var(--color-card);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-card);
+}
+@media (max-width: 640px) {
+  .card-section { padding: var(--space-lg) var(--space-md); }
+}
+
+/* ==========================================================================
+   Step 2 핵심 레이아웃: 좌측 후보자 명함 리스트 + 우측 선택된 후보의 매칭 점수 & 로직
+   ========================================================================== */
+.match-workspace {
+  display: grid;
+  grid-template-columns: clamp(265px, 32vw, 380px) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+@media (max-width: 719px) {
+  .match-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 좌측: 후보자 프로필 명함 패널 */
+.roster-panel {
+  background: var(--color-card);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-card);
+}
+.roster-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-xs);
+  margin-bottom: 4px;
+}
+.roster-head h2 {
+  font-size: 1.15rem;
+}
+.roster-count {
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--color-thread-ink);
+}
+.roster-sub {
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  margin-bottom: var(--space-sm);
+}
+.roster-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--color-rule);
+  flex-wrap: wrap;
+}
+.r-tab {
+  min-height: 28px;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-rule-strong);
+  background: var(--color-paper);
+  color: var(--color-ink-2);
+  font: 600 0.75rem var(--font-body);
+  cursor: pointer;
+}
+.r-tab:hover {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+.r-tab.active {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-card);
+}
+
+.roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  max-height: 780px;
+  overflow-y: auto;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+@media (max-width: 719px) {
+  .roster-list {
+    max-height: 400px;
+  }
+}
+
+.cand-card {
+  width: 100%;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--color-rule);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: all var(--dur-micro) var(--ease-out);
+}
+.cand-card:hover {
+  border-color: var(--color-thread-border);
+  background: var(--color-card);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px oklch(22% 0.015 260 / 0.06);
+}
+.cand-card.active {
+  background: var(--color-thread-2);
+  border-color: var(--color-thread);
+  box-shadow: 0 4px 16px oklch(55% 0.19 25 / 0.14);
+}
+.cand-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+.cand-meta {
+  min-width: 0;
+  flex: 1;
+}
+.cand-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cand-rank {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: var(--color-card);
+  border: 1px solid var(--color-rule-strong);
+  color: var(--color-ink-2);
+}
+.cand-rank.top1 {
+  background: var(--color-thread);
+  border-color: var(--color-thread);
+  color: var(--color-card);
+}
+.cand-card.active .cand-rank:not(.top1) {
+  border-color: var(--color-thread-border);
+  color: var(--color-thread-ink);
+}
+.cand-name {
+  font: 700 1.05rem/1.25 var(--font-display);
+  color: var(--color-ink);
+}
+.cand-specs {
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cand-score-box {
+  text-align: right;
+  flex: none;
+}
+.cand-score {
+  font: 700 1.35rem/1 var(--font-figure);
+  color: var(--color-ink);
+  font-variant-numeric: tabular-nums;
+}
+.cand-card.active .cand-score {
+  color: var(--color-thread-ink);
+}
+.cand-score small {
+  font: 500 0.75rem var(--font-body);
+  color: var(--color-muted);
+  margin-left: 1px;
+}
+.cand-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.cand-tags .tag {
+  padding: 0.12rem 0.5rem;
+  font-size: 0.72rem;
+}
+
+/* 아바타 (실제 프로필 사진 + 성씨 배지 폴백) */
+.avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-weight: 700;
+  flex: none;
+  user-select: none;
+  overflow: hidden;
+}
+.avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  border-radius: 50%;
+  display: block;
+}
+.avatar-lg {
+  width: 92px;
+  height: 92px;
+  font-size: 2rem;
+  background: var(--color-thread-2);
+  color: var(--color-thread-ink);
+  border: 2.5px solid var(--color-thread-border);
+  box-shadow: 0 6px 18px oklch(55% 0.19 25 / 0.16);
+}
+.avatar-md {
+  width: 56px;
+  height: 56px;
+  font-size: 1.2rem;
+  background: var(--color-card);
+  color: var(--color-thread-ink);
+  border: 1.5px solid var(--color-rule-strong);
+}
+.cand-card.active .avatar-md {
+  border-color: var(--color-thread);
+  box-shadow: 0 0 0 2px oklch(55% 0.19 25 / 0.15);
+}
+
+/* 태그 (기본정보 및 관심사) */
+.tag-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--space-sm);
+}
+.tag-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  color: var(--color-ink-2);
+  white-space: nowrap;
+}
+.tag-int {
+  background: var(--color-paper-2);
+  color: var(--color-muted);
+}
+.tag-match {
+  background: var(--color-thread-2);
+  border-color: var(--color-thread-border);
+  color: var(--color-thread-ink);
+  font-weight: 600;
+}
+.tag-match::before {
+  content: "♥";
+  font-size: 0.7rem;
+  color: var(--color-thread);
+}
+
+/* 우측: 선택된 후보자 매칭 결과 및 로직 상세 카드 (Hero 카드) */
+.detail-panel {
+  min-width: 0;
+}
+@media (min-width: 720px) {
+  .detail-panel {
+    position: sticky;
+    top: var(--space-md);
+  }
+}
+.hero-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-rule);
+  border-top: 3px solid var(--color-thread);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+  box-shadow: var(--shadow-card);
+}
+@media (max-width: 640px) {
+  .hero-card { padding: var(--space-lg) var(--space-md); }
+}
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-lg);
+}
+.hero-identity {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  min-width: 0;
+  flex: 1;
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0.18rem 0.65rem;
+  border-radius: 999px;
+  background: var(--color-thread-2);
+  color: var(--color-thread-ink);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.head { min-width: 0; flex: 1; }
+.head h1 {
+  font-size: var(--text-xl);
+  word-break: keep-all;
+}
+.facts { color: var(--color-muted); margin-top: var(--space-xs); }
+
+.fig-box {
+  text-align: right;
+  flex: none;
+  padding: var(--space-xs) var(--space-md);
+  border-radius: var(--radius);
+  background: var(--color-thread-2);
+  border: 1px solid var(--color-thread-border);
+}
+.fig-label {
+  display: block;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-thread-ink);
+  margin-bottom: 2px;
+}
+.fig {
+  font: 700 var(--text-stat)/0.95 var(--font-figure);
+  color: var(--color-thread-ink);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.fig small {
+  font: 600 var(--text-base)/1 var(--font-body);
+  color: var(--color-thread-ink);
+  letter-spacing: 0;
+  margin-left: 3px;
+}
+
+@media (max-width: 640px) {
+  .hero-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-md);
+  }
+  .fig-box {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: var(--space-sm) var(--space-md);
+  }
+}
+
+/* 점수 누적 시각화 바 (붉은 선) */
+.thread { margin-top: var(--space-md); }
+.line {
+  display: block;
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-paper-2);
+  overflow: hidden;
+}
+.line i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--color-thread);
+  box-shadow: 2px 0 0 var(--color-card);
+  transform-origin: left;
+}
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  margin-top: 4px;
+}
+.qual {
+  margin-top: var(--space-md);
+  padding: var(--space-md);
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius);
+}
+.qual-why {
+  font-size: 0.9375rem;
+  color: var(--color-ink);
+}
+.ai {
+  margin-top: var(--space-sm);
+  border-left: 3px solid var(--color-thread);
+  padding-left: var(--space-md);
+  color: var(--color-ink-2);
+  font-size: 0.9375rem;
+}
+.ai b { font-weight: 700; color: var(--color-thread-ink); }
+.act {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  margin-top: var(--space-md);
+}
+.status { color: var(--color-muted); font-size: var(--text-xs); }
+.status.err { color: var(--color-thread-ink); }
+
+button {
+  min-height: 40px;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-ink);
+  color: var(--color-card);
+  font: 600 var(--text-sm) var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+button:hover { background: var(--color-ink-2); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+button[aria-busy="true"] { cursor: progress; }
+
+.btn-secondary {
+  background: var(--color-card);
+  color: var(--color-ink-2);
+  border-color: var(--color-rule-strong);
+}
+.btn-secondary:hover {
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+/* 카드 내부의 6개 항목 점수 산출 장부 */
+.hero-ledger-section {
+  margin-top: var(--space-lg);
+  padding-top: var(--space-lg);
+  border-top: 1px solid var(--color-rule);
+}
+.hero-ledger-section h2,
+.card-section h2 {
+  font-size: var(--text-lg);
+}
+.hero-ledger-section h2 + p,
+.card-section h2 + p {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  margin-top: 2px;
+}
+
+/* 점수 산출 장부 (항목명 아래에 설명 배치) */
+.ledger { margin-top: var(--space-sm); }
+.lrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(120px, 0.9fr) 4.8em;
+  grid-template-areas:
+    "label track pts"
+    "note  track pts";
+  column-gap: var(--space-md);
+  row-gap: 2px;
+  align-items: center;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+.lrow .label {
+  grid-area: label;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--color-ink);
+  align-self: end;
+}
+.lrow .note {
+  grid-area: note;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  align-self: start;
+}
+.lrow .track { grid-area: track; display: block; }
+.lrow .pts {
+  grid-area: pts;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+.lrow.zero .pts, .lrow.zero .label { color: var(--color-muted); font-weight: 400; }
+.lrow.total {
+  border-bottom: 0;
+  padding-top: var(--space-sm);
+  grid-template-areas: "label track pts";
+}
+.lrow.total .note { display: none; }
+.lrow.total .label, .lrow.total .pts {
+  font-weight: 700;
+  font-size: var(--text-base);
+  color: var(--color-thread-ink);
+  align-self: center;
+}
+.lrow .line i.mark { width: 2px; background: var(--color-muted); box-shadow: none; }
+@media (max-width: 640px) {
+  .lrow {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label pts"
+      "note  note"
+      "track track";
+    row-gap: 4px;
+  }
+  .lrow.total {
+    grid-template-areas:
+      "label pts"
+      "track track";
+  }
+}
+
+/* 필터링 제외 인원 */
+.out {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--space-xs) var(--space-lg);
+  margin: var(--space-md) 0 0;
+}
+.out div {
+  display: grid;
+  grid-template-columns: 4.8em minmax(0, 1fr);
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  align-items: baseline;
+}
+.out dt { font-weight: 600; color: var(--color-ink); }
+.out dd { margin: 0; color: var(--color-muted); font-size: var(--text-xs); }
+.self {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  margin-top: var(--space-md);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-sm);
+  background: var(--color-thread-2);
+  color: var(--color-thread-ink);
+  font-size: var(--text-xs);
+  font-weight: 500;
+}
+.self svg { flex: none; color: var(--color-thread); }
+
+/* 평가 기준 및 규칙 테이블 */
+.scroll { overflow-x: auto; max-width: 100%; margin-top: var(--space-md); }
+table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: var(--text-sm); }
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: var(--space-xs) var(--space-md) var(--space-xs) 0;
+  border-bottom: 1px solid var(--color-rule);
+}
+th { color: var(--color-muted); font-weight: 600; font-size: var(--text-xs); }
+td:first-child { white-space: nowrap; font-weight: 600; }
+td.r, th.r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; padding-right: 0; }
+.formula {
+  margin-top: var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  background: var(--color-paper);
+  border-radius: var(--radius-sm);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.empty {
+  background: var(--color-card);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-lg);
+  padding: var(--space-2xl) var(--space-xl);
+  text-align: center;
+  box-shadow: var(--shadow-card);
+}
+.empty h1 { font-size: var(--text-xl); }
+.empty p { margin: var(--space-sm) auto var(--space-lg); color: var(--color-muted); max-width: 46ch; }
+
+/* Step 1 조건 설정 폼 내부 조판 */
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+legend {
+  padding: 0;
+  font: 700 1.05rem/1.4 var(--font-display);
+  color: var(--color-ink);
+}
+legend + p { color: var(--color-muted); font-size: var(--text-xs); margin-top: 2px; }
+.f {
+  display: block;
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  margin: 0.65rem 0 0.25rem;
+}
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-sm); }
+input[type=number], input[type=text], select {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 var(--space-xs);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: 400 var(--text-sm) var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+input[type=number]:hover, input[type=text]:hover, select:hover { border-color: var(--color-muted); }
+input[type=number]:invalid { border-color: var(--color-thread); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chips label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--color-rule-strong);
+  border-radius: 999px;
+  background: var(--color-card);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+.chips label:hover { border-color: var(--color-muted); }
+.chips label:active { transform: translateY(1px); }
+.chips input { position: absolute; opacity: 0; pointer-events: none; }
+.chips label:has(input:checked) {
+  background: var(--color-thread);
+  border-color: var(--color-thread);
+  color: var(--color-card);
+  font-weight: 600;
+}
+.chips label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.check {
+  display: flex;
+  gap: var(--space-xs);
+  align-items: center;
+  min-height: 34px;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--color-thread);
+  cursor: pointer;
+}
+.check.test {
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: 1px dashed var(--color-rule);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+.w {
+  display: grid;
+  grid-template-columns: 6.2em minmax(0, 1fr) 3.2em;
+  gap: var(--space-xs);
+  align-items: center;
+  min-height: 34px;
+  font-size: var(--text-xs);
+}
+.w input { width: 100%; height: 24px; margin: 0; accent-color: var(--color-thread); cursor: pointer; }
+.w input:disabled { cursor: not-allowed; }
+.w output { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.w.off { color: var(--color-muted); }
+
+footer {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-lg);
+  border-top: 1px solid var(--color-rule);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-xs) var(--space-md);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grow i { animation: grow var(--dur-long) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
+  @keyframes grow { from { transform: scaleX(0); } }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="mast-wrap">
+  <header class="mast">
+    <div class="mast-brand">
+      <a class="brand-logo" href="index.html" aria-label="인연 홈">
+        <svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><circle cx="4" cy="8" r="3.2" fill="oklch(22% 0.015 260)"/><circle cx="24" cy="8" r="3.2" fill="oklch(22% 0.015 260)"/><path d="M4 8c5-7 8 7 10 0s5-7 10 0" fill="none" stroke="oklch(55% 0.19 25)" stroke-width="1.8" stroke-linecap="round"/></svg>
+        인연(因緣)
+      </a>
+      <span class="mast-sub">7주차 실습 4 · 소개팅 매칭 로직</span>
+    </div>
+    <div class="mast-user">
+      <span class="user-badge" id="mastUserLabel"></span>
+      <button type="button" class="btn-step-toggle" id="stepToggleBtn">1단계 · 조건 설정 열기</button>
+      <button type="button" class="btn-logout" id="logoutBtn">로그아웃</button>
+    </div>
+  </header>
+</div>
+
+<div class="wizard-banner" aria-label="매칭 진행 단계 및 현재 설정 요약">
+  <div class="wizard-bar">
+    <div class="wizard-steps">
+      <button type="button" class="w-step" id="stepBtn1"><span>1</span>내 프로필 · 이상형 조건 설정</button>
+      <span class="w-arrow" aria-hidden="true">→</span>
+      <button type="button" class="w-step active" id="stepBtn2"><span>2</span>추천 인연 선택 및 매칭 분석</button>
+    </div>
+    <div class="wizard-summary">
+      <div class="cond-pills" id="condSummaryPills"></div>
+      <button type="button" class="btn-edit-cond" id="editCondBtn">조건 수정</button>
+    </div>
+  </div>
+</div>
+
+<div class="page">
+  <main>
+    <div id="best"></div>
+    <section class="card-section" aria-labelledby="outTitle">
+      <h2 id="outTitle">필터링에서 제외된 인원</h2>
+      <p>단절 조건(하드 필터링)을 만족하지 못하여 채점 대상에서 제외되었습니다.</p>
+      <div id="rejected"></div>
+    </section>
+    <section class="card-section" aria-labelledby="ruleTitle">
+      <h2 id="ruleTitle">평가 기준 및 점수 산출 방식</h2>
+      <p>알고리즘 구현 원칙: 평가 요소, 산출 수식 및 설계 근거</p>
+      <div class="scroll"><table>
+        <tr><th>평가 항목</th><th>유사도 (0~1)</th><th>산출 기준 및 설계 근거</th><th class="r">가중치</th><th class="r">최대 배점</th></tr>
+        <tr><td>관심사 일치도</td><td>일치 개수 ÷ 합집합 개수</td><td>단순 일치 개수만 계산하면 관심사가 많은 사람이 일방적으로 유리해지는 왜곡을 방지하기 위해 자카드 유사도(Jaccard Index) 적용</td><td class="r" id="rw_interests"></td><td class="r" id="rm_interests"></td></tr>
+        <tr><td>생활 패턴</td><td>일치 1, 불일치 0</td><td>아침형/저녁형 등 수면 및 기상 패턴의 차이가 일상적인 관계 유지에 미치는 영향 반영</td><td class="r" id="rw_rhythm"></td><td class="r" id="rm_rhythm"></td></tr>
+        <tr><td>거주 지역</td><td>동일 지역 1, 타 지역 0</td><td>오프라인 만남의 이동 비용 반영. '동일 지역 필수' 선택 시 필터로 동작하여 가중치 0 처리</td><td class="r" id="rw_city"></td><td class="r" id="rm_city"></td></tr>
+        <tr><td>종교</td><td>동일 종교 1, 불일치 0</td><td>종교적 신념을 중시하는 경우를 위한 배점. '동일 종교 필수' 선택 시 가중치 0 처리</td><td class="r" id="rw_religion"></td><td class="r" id="rm_religion"></td></tr>
+        <tr><td>나이 차이</td><td>1 − 나이차 ÷ 10 (최소 0)</td><td>단순 일치 여부가 아닌 나이 차이 폭(거리)에 비례하여 감점</td><td class="r" id="rw_age"></td><td class="r" id="rm_age"></td></tr>
+        <tr><td>키 적합도</td><td>1 − |키 − 이상형키| ÷ 15 (최소 0)</td><td>이상형 키와의 오차에 비례하여 완만하게 감점 (15cm 이상 차이 시 0점)</td><td class="r" id="rw_height"></td><td class="r" id="rm_height"></td></tr>
+      </table></div>
+      <p class="formula">총점 = Σ(가중치 ÷ 유효 가중치 총합 × 유사도) × 100. 필터링에서 '필수 일치'로 이미 걸러진 항목은 남은 대상 전원의 유사도가 1로 동일해지므로, 타 항목 평가를 왜곡하지 않도록 가중치가 자동으로 0으로 조정됩니다.</p>
+    </section>
+  </main>
+
+  <aside aria-labelledby="ctlTitle">
+    <div class="setup-head">
+      <div>
+        <h2 id="ctlTitle">내 프로필 및 이상형 조건 설정</h2>
+        <p>1단계에서 설정한 조건은 자동 저장되며, 2단계 결과 화면에서는 우측 중복 없이 순수 매칭 리포트만 표시됩니다.</p>
+      </div>
+    </div>
+
+    <div class="setup-grid">
+      <div class="setup-col">
+        <fieldset class="setup-box">
+          <legend>내 프로필</legend>
+          <p>본인의 기본 정보와 관심사를 선택하세요.</p>
+          <div class="pair">
+            <div><label class="f" for="myName">이름</label><input id="myName" type="text" value="유지원"></div>
+            <div><label class="f" for="gender">성별</label><select id="gender"><option value="남성">남성</option><option value="여성">여성</option></select></div>
+            <div><label class="f" for="age">나이</label><input id="age" type="number" value="24" min="18" max="60"></div>
+            <div><label class="f" for="height">키 cm</label><input id="height" type="number" value="170" min="140" max="210"></div>
+            <div><label class="f" for="job">직업</label><input id="job" type="text" value="대학생(개발자)"></div>
+            <div><label class="f" for="mbti">MBTI</label><input id="mbti" type="text" value="INTJ"></div>
+            <div><label class="f" for="religion">종교</label><select id="religion"><option value="무교">무교</option><option value="기독교">기독교</option><option value="천주교">천주교</option><option value="불교">불교</option></select></div>
+            <div><label class="f" for="rhythm">생활 패턴</label><select id="rhythm"><option value="아침형">아침형</option><option value="저녁형">저녁형</option></select></div>
+          </div>
+          <label class="f" for="city">거주 지역</label><select id="city"><option value="충주">충주</option><option value="서울">서울</option><option value="부산">부산</option><option value="대전">대전</option></select>
+          <span class="f" id="intLabel">관심사</span><div class="chips" id="interests" role="group" aria-labelledby="intLabel"></div>
+          <label class="check test"><input id="addMe" type="checkbox">내 프로필도 풀에 추가하여 본인이 추천에서 제외되는지 검증</label>
+        </fieldset>
+      </div>
+
+      <div class="setup-col">
+        <fieldset class="setup-box">
+          <legend>필터링 (제외 조건)</legend>
+          <p>조건 미충족 시 채점 없이 즉시 제외됩니다.</p>
+          <div class="pair">
+            <div><label class="f" for="ageMin">최소 나이</label><input id="ageMin" type="number" value="22"></div>
+            <div><label class="f" for="ageMax">최대 나이</label><input id="ageMax" type="number" value="30"></div>
+          </div>
+          <label class="check"><input id="noSmoker" type="checkbox" checked>비흡연자만 희망</label>
+          <label class="check"><input id="sameCity" type="checkbox">동일 지역 필수</label>
+          <label class="check"><input id="sameReligion" type="checkbox">동일 종교 필수</label>
+        </fieldset>
+
+        <fieldset class="setup-box">
+          <legend>가중치 설정 (배점)</legend>
+          <p>가중치 총합을 100점 만점으로 자동 환산합니다.</p>
+          <label class="f" for="idealHeight">이상형 키 cm</label><input id="idealHeight" type="number" value="163">
+          <div id="weights" style="margin-top: var(--space-xs)"></div>
+        </fieldset>
+      </div>
+    </div>
+
+    <div class="setup-cta">
+      <div class="setup-preview" id="setupPreviewText"></div>
+      <button type="button" class="btn-match-go" id="goMatchResultBtn">이 조건으로 인연 매칭 결과 보기 →</button>
+    </div>
+  </aside>
+</div>
+
+<footer>
+  <span>국립한국교통대학교 · 7주차 알고리즘 실습</span>
+  <span>순위는 알고리즘 규칙에 따라 계산되며, AI는 추천 사유를 요약합니다. (24건 프로필)</span>
+</footer>
+
+<script src="match.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const DEFAULT_WEIGHTS = { interests: 30, rhythm: 15, city: 20, religion: 10, age: 15, height: 10 };
+const DEFAULT_INTERESTS = ["등산", "영화", "요리"];
+const FILTER_OF = { city: "sameCity", religion: "sameReligion" };
+const PHOTO_FILES = {
+  "이서연": "avatars/av01.jpg",
+  "배수아": "avatars/av02.png",
+  "남가영": "avatars/av03.png",
+  "권나은": "avatars/av04.png",
+  "정하윤": "avatars/av05.png",
+  "서예린": "avatars/av06.png",
+  "김민준": "avatars/av07.jpg",
+  "고은찬": "avatars/av08.jpg",
+  "신우진": "avatars/av09.jpg",
+  "한지우": "avatars/av10.jpg",
+  "오세진": "avatars/av11.jpg",
+  "황준서": "avatars/av12.jpg",
+  "노하은": "avatars/av13.jpg",
+  "안지민": "avatars/av14.jpg",
+  "문채원": "avatars/av15.jpg",
+  "최유나": "avatars/av16.jpg",
+  "윤소희": "avatars/av17.jpg",
+  "송다은": "avatars/av18.jpg",
+  "강도현": "avatars/av19.jpg",
+  "류건우": "avatars/av20.jpg",
+  "홍시우": "avatars/av21.jpg",
+  "임태양": "avatars/av22.jpg",
+  "조현우": "avatars/av23.jpg",
+  "박지훈": "avatars/av24.jpg",
+};
+const PHOTO_NAMES = new Set(Object.keys(PHOTO_FILES));
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let savedUser = null;
+let storageOk = true;
+try {
+  const raw = localStorage.getItem("matching_user");
+  savedUser = raw ? JSON.parse(raw) : null;
+} catch {
+  storageOk = false;
+}
+
+// 저장된 사용자 정보가 있으면 폼에 복원 (없으면 기본 프로필로 바로 동작)
+if (savedUser) {
+  if (savedUser.name) $("myName").value = savedUser.name;
+  if (savedUser.gender) $("gender").value = savedUser.gender;
+  if (savedUser.age !== undefined) $("age").value = savedUser.age;
+  if (savedUser.height !== undefined) $("height").value = savedUser.height;
+  if (savedUser.job) $("job").value = savedUser.job;
+  if (savedUser.mbti) $("mbti").value = savedUser.mbti;
+  if (savedUser.religion) $("religion").value = savedUser.religion;
+  if (savedUser.rhythm) $("rhythm").value = savedUser.rhythm;
+  if (savedUser.city) $("city").value = savedUser.city;
+  if (savedUser.prefs) {
+    if (savedUser.prefs.ageMin !== undefined) $("ageMin").value = savedUser.prefs.ageMin;
+    if (savedUser.prefs.ageMax !== undefined) $("ageMax").value = savedUser.prefs.ageMax;
+    if (savedUser.prefs.idealHeight !== undefined) {
+      $("idealHeight").value = (!savedUser.gender && savedUser.prefs.idealHeight === 178) ? 163 : savedUser.prefs.idealHeight;
+    }
+    if (savedUser.prefs.noSmoker !== undefined) $("noSmoker").checked = savedUser.prefs.noSmoker;
+    if (savedUser.prefs.sameCity !== undefined) $("sameCity").checked = savedUser.prefs.sameCity;
+    if (savedUser.prefs.sameReligion !== undefined) $("sameReligion").checked = savedUser.prefs.sameReligion;
+  }
+}
+
+const currentInterests = (savedUser && Array.isArray(savedUser.interests) && savedUser.interests.length)
+  ? savedUser.interests
+  : DEFAULT_INTERESTS;
+const currentWeights = (savedUser && savedUser.weights)
+  ? { ...DEFAULT_WEIGHTS, ...savedUser.weights }
+  : DEFAULT_WEIGHTS;
+
+$("interests").innerHTML = INTERESTS.map((x) =>
+  `<label><input type="checkbox" value="${x}" ${currentInterests.includes(x) ? "checked" : ""}>${x}</label>`).join("");
+$("weights").innerHTML = Object.keys(DEFAULT_WEIGHTS).map((k) =>
+  `<div class="w" id="wr_${k}"><label for="w_${k}">${WEIGHT_LABELS[k]}</label><input type="range" min="0" max="50" id="w_${k}" value="${currentWeights[k]}"><output id="wv_${k}" for="w_${k}">${currentWeights[k]}</output></div>`).join("");
+
+function getStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem("matching_user") || "null");
+  } catch {
+    return savedUser;
+  }
+}
+
+function updateMastUser() {
+  const name = ($("myName") && $("myName").value.trim()) || "나";
+  $("mastUserLabel").textContent = `${name} 님 (${$("city").value}·${$("age").value}세)`;
+}
+updateMastUser();
+
+// 단계 전환 (Step 1: 조건 설정 전용 화면 <-> Step 2: 좌측 후보 명함 + 우측 매칭 분석 화면)
+function setStepMode(step) {
+  const isSetup = step === 1;
+  document.body.classList.toggle("step-setup", isSetup);
+  $("stepBtn1").classList.toggle("active", isSetup);
+  $("stepBtn2").classList.toggle("active", !isSetup);
+  $("stepToggleBtn").textContent = isSetup ? "2단계 · 매칭 결과 보기" : "1단계 · 조건 설정 열기";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+$("stepBtn1").addEventListener("click", () => setStepMode(1));
+$("stepBtn2").addEventListener("click", () => setStepMode(2));
+$("editCondBtn").addEventListener("click", () => setStepMode(1));
+$("stepToggleBtn").addEventListener("click", () => {
+  setStepMode(document.body.classList.contains("step-setup") ? 2 : 1);
+});
+$("goMatchResultBtn").addEventListener("click", () => {
+  saveUser();
+  updateMastUser();
+  render();
+  setStepMode(2);
+});
+
+$("logoutBtn").addEventListener("click", () => {
+  try {
+    localStorage.removeItem("matching_user");
+  } catch {}
+  location.href = "login.html";
+});
+
+function read() {
+  const me = {
+    name: ($("myName") && $("myName").value.trim()) || "나",
+    gender: ($("gender") && $("gender").value) || "남성",
+    age: +$("age").value,
+    height: +$("height").value,
+    job: ($("job") && $("job").value.trim()) || "미기재",
+    mbti: ($("mbti") && $("mbti").value.trim().toUpperCase()) || "미기재",
+    religion: $("religion").value,
+    rhythm: $("rhythm").value,
+    city: $("city").value,
+    interests: [...document.querySelectorAll("#interests input:checked")].map((x) => x.value),
+  };
+  const prefs = {
+    ageMin: +$("ageMin").value,
+    ageMax: +$("ageMax").value,
+    idealHeight: +$("idealHeight").value,
+    noSmoker: $("noSmoker").checked,
+    sameCity: $("sameCity").checked,
+    sameReligion: $("sameReligion").checked,
+  };
+  const weights = {};
+  for (const k of Object.keys(DEFAULT_WEIGHTS)) weights[k] = +$("w_" + k).value;
+  return { me, prefs, weights };
+}
+
+function saveUser() {
+  if (!storageOk) return;
+  try {
+    const { me, prefs, weights } = read();
+    const prev = getStoredUser();
+    const next = {
+      ...(prev || { id: "jiwon", smoker: false }),
+      name: me.name,
+      gender: me.gender,
+      age: me.age,
+      height: me.height,
+      job: me.job,
+      mbti: me.mbti,
+      city: me.city,
+      religion: me.religion,
+      rhythm: me.rhythm,
+      interests: me.interests,
+      prefs,
+      weights,
+    };
+    localStorage.setItem("matching_user", JSON.stringify(next));
+    savedUser = next;
+  } catch {}
+}
+
+const surnameOf = (name) => (name || "?").trim().charAt(0);
+
+// 프로필 사진(avatars/<이름>)이 있으면 표시하고, 없으면 성씨 원형 아바타를 깔끔하게 유지
+function avatarInner(name) {
+  const s = surnameOf(name);
+  const src = PHOTO_FILES[name];
+  if (!src) return `<span>${s}</span>`;
+  return `<span>${s}</span><img src="${src}" alt="${name} 프로필 사진" loading="lazy" onerror="this.remove()">`;
+}
+
+function profileTags(p, myInterests) {
+  const basic = [
+    `${p.age}세`,
+    `${p.height}cm`,
+    p.job || null,
+    p.mbti || null,
+    `${p.city} 거주`,
+    p.rhythm,
+    p.religion === "무교" ? "무교" : `종교 · ${p.religion}`,
+    p.smoker ? "흡연" : "비흡연",
+  ].filter(Boolean).map((t) => `<span class="tag">${t}</span>`).join("");
+
+  const ints = p.interests.map((x) => {
+    const isMatch = myInterests.includes(x);
+    return isMatch
+      ? `<span class="tag tag-match" title="나와 공통 관심사">공통 · ${x}</span>`
+      : `<span class="tag tag-int">#${x}</span>`;
+  }).join("");
+
+  return `<div class="tag-group">${basic}</div><div class="tag-group">${ints}</div>`;
+}
+
+function cardInterestTags(p, myInterests) {
+  return p.interests.map((x) => {
+    const isMatch = myInterests.includes(x);
+    return isMatch
+      ? `<span class="tag tag-match">공통 · ${x}</span>`
+      : `<span class="tag tag-int">#${x}</span>`;
+  }).join("");
+}
+
+function line(parts, label) {
+  let off = 0;
+  const segs = parts.filter((x) => x.points > 0).map((x, i) => {
+    const s = `<i style="left:${off}%;width:${x.points}%;--i:${i}"></i>`;
+    off += x.points;
+    return s;
+  }).join("");
+  return `<div class="line" role="img" aria-label="${label}">${segs}</div>`;
+}
+
+function ledger(r) {
+  let off = 0;
+  const rows = r.parts.map((x) => {
+    const seg = x.points > 0 ? `<i style="left:${off}%;width:${x.points}%"></i>` : `<i class="mark" style="left:${off}%"></i>`;
+    off += x.points;
+    return `<div class="lrow${x.points ? "" : " zero"}">
+      <span class="label">${x.label}</span>
+      <span class="note">${x.note} · 유사도 ${x.sim.toFixed(2)} × 가중치 ${x.weight}</span>
+      <span class="track"><span class="line">${seg}</span></span>
+      <span class="pts">+${x.points.toFixed(1)}점</span></div>`;
+  }).join("");
+  return `<div class="ledger">${rows}
+    <div class="lrow total"><span class="label">합계</span><span class="note"></span>
+      <span class="track">${line(r.parts, "합계 " + r.total.toFixed(1) + "점")}</span>
+      <span class="pts">${r.total.toFixed(1)}점</span></div></div>`;
+}
+
+const NAMES = new RegExp(PROFILES.map((p) => p.name).join("|"), "g");
+const nb = (text) => text.replace(NAMES, (n) => `<span class="nw">${n}</span>`);
+
+const aiBlock = (name) => llmText[name] ? `<p class="ai"><b>AI 추천 사유：</b>${nb(llmText[name])}</p>` : "";
+
+let shown = 0, raf = 0;
+function tick(el, to) {
+  cancelAnimationFrame(raf);
+  if (reduceMotion) { el.textContent = to.toFixed(1); shown = to; return; }
+  const from = shown, t0 = performance.now(), dur = 420;
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+    shown = from + (to - from) * e;
+    el.textContent = shown.toFixed(1);
+    if (k < 1) raf = requestAnimationFrame(step);
+  };
+  raf = requestAnimationFrame(step);
+}
+
+let firstPaint = true;
+let selectedIdx = 0; // 현재 선택된 후보자의 전체 순위 인덱스 (0 = 1위)
+let rosterFilter = "all"; // "all" (전체 통과 인원) | "top5" (상위 5명) | "photo" (사진 프로필)
+
+function selectCandidate(idx) {
+  selectedIdx = idx;
+  render();
+}
+
+function setRosterFilter(mode) {
+  rosterFilter = mode;
+  render();
+}
+
+function updateConditionSummary(me, prefs, ranked) {
+  const filterTags = [`${prefs.ageMin}~${prefs.ageMax}세`];
+  if (prefs.noSmoker) filterTags.push("비흡연");
+  if (prefs.sameCity) filterTags.push("동일지역 필수");
+  if (prefs.sameReligion) filterTags.push("동일종교 필수");
+
+  $("condSummaryPills").innerHTML = `
+    <span class="cond-pill"><b>내 정보</b> ${me.name} · ${me.age}세 · ${me.job} · ${me.mbti} · ${me.city} · ${me.rhythm}</span>
+    <span class="cond-pill"><b>희망 필터</b> ${filterTags.join(" · ")}</span>
+    <span class="cond-pill"><b>이상형 키</b> ${prefs.idealHeight}cm</span>
+  `;
+
+  if ($("setupPreviewText")) {
+    $("setupPreviewText").innerHTML = ranked.length
+      ? `현재 조건으로 <b>총 ${ranked.length}명</b> 통과 · 1위 추천: <b>${ranked[0].p.name} 님 (${ranked[0].total.toFixed(1)}점)</b>`
+      : `현재 조건을 만족하는 후보가 없습니다. 필터 범위를 완화해 주세요.`;
+  }
+}
+
+function render() {
+  const { me, prefs, weights } = read();
+  const eff = effectiveWeights(prefs, weights);
+  const sumW = Object.values(eff).reduce((a, b) => a + b, 0);
+
+  for (const k of Object.keys(weights)) {
+    const off = FILTER_OF[k] && prefs[FILTER_OF[k]];
+    $("w_" + k).disabled = !!off;
+    $("wr_" + k).classList.toggle("off", !!off);
+    $("wv_" + k).textContent = off ? "제외됨" : weights[k];
+    $("rw_" + k).textContent = off ? "0 (필터 적용)" : eff[k];
+    $("rm_" + k).textContent = (sumW ? (eff[k] / sumW) * 100 : 0).toFixed(1) + "점";
+  }
+
+  const pool = $("addMe").checked ? [...PROFILES, { ...me, smoker: false }] : PROFILES;
+  const { ranked, rejected, selfExcluded } = recommend(me, prefs, weights, pool);
+
+  updateConditionSummary(me, prefs, ranked);
+
+  if (selectedIdx >= ranked.length) selectedIdx = 0;
+
+  if (!ranked.length) {
+    $("best").innerHTML = `<div class="empty"><h1>조건을 만족하는 대상이 없습니다</h1>
+      <p>총 ${PROFILES.length}명의 프로필이 모두 제외되었습니다. 나이 범위를 넓히거나 '동일 지역 필수', '동일 종교 필수' 설정을 해제해 보세요.</p>
+      <button type="button" id="emptyGoSetupBtn">1단계 · 조건 다시 설정하기</button></div>`;
+    $("emptyGoSetupBtn").addEventListener("click", () => setStepMode(1));
+    shown = 0;
+  } else {
+    const b = ranked[selectedIdx] || ranked[0];
+    const rankNum = selectedIdx + 1;
+
+    if (!$("fig")) {
+      $("best").innerHTML = `
+        <div class="match-workspace">
+          <section class="roster-panel" aria-label="추천 인연 프로필 목록">
+            <div class="roster-head">
+              <h2>추천 인연 명단</h2>
+              <span class="roster-count" id="pickerCount"></span>
+            </div>
+            <p class="roster-sub">왼쪽 명함을 클릭하면 오른쪽에 매칭 점수와 산출 로직이 즉시 표시됩니다.</p>
+            <div class="roster-tabs" role="tablist" aria-label="후보자 목록 필터">
+              <button type="button" class="r-tab" data-filter="all">전체 통과 인원</button>
+              <button type="button" class="r-tab" data-filter="top5">상위 TOP 5</button>
+              <button type="button" class="r-tab" data-filter="photo">사진 프로필</button>
+            </div>
+            <div class="roster-list" id="candidatePicker" role="listbox" aria-label="추천 후보자 카드 목록"></div>
+          </section>
+
+          <section class="detail-panel" aria-label="선택된 인연 매칭 분석 리포트">
+            <div class="hero-card">
+              <div class="hero">
+                <div class="hero-top">
+                  <div class="hero-identity">
+                    <div class="avatar avatar-lg" id="heroAvatar" aria-hidden="true"></div>
+                    <div class="head">
+                      <span class="hero-badge" id="heroBadge">1위 매칭 추천</span>
+                      <h1 id="heroName"></h1>
+                      <div class="tag-rows" id="heroFacts"></div>
+                    </div>
+                  </div>
+                  <div class="fig-box">
+                    <span class="fig-label">매칭 총점</span>
+                    <div class="fig"><span id="fig" class="num">0.0</span><small>점</small></div>
+                  </div>
+                </div>
+                <div class="thread"><div id="heroLine"></div><div class="ticks num"><span>0</span><span>50</span><span>100</span></div></div>
+                <div class="qual">
+                  <p class="qual-why" id="heroWhy"></p>
+                  <div id="heroAi"></div>
+                  <div class="act">
+                    <button id="llmBtn" type="button">AI 추천 사유 생성</button>
+                    <button id="inlineSetupBtn" type="button" class="btn-secondary">이상형 조건 수정</button>
+                    <span class="status" id="llmStatus" role="status"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="hero-ledger-section" aria-labelledby="ledgerTitle">
+                <h2 id="ledgerTitle"></h2>
+                <p>각 항목별 유사도와 가중치를 곱해 합산한 6개 평가 항목별 산출 근거입니다.</p>
+                <div id="heroLedger"></div>
+              </div>
+            </div>
+          </section>
+        </div>`;
+
+      $("llmBtn").addEventListener("click", askLLM);
+      $("inlineSetupBtn").addEventListener("click", () => setStepMode(1));
+      document.querySelectorAll(".roster-tabs .r-tab").forEach((btn) => {
+        btn.addEventListener("click", () => setRosterFilter(btn.dataset.filter));
+      });
+    }
+
+    const withRanks = ranked.map((r, idx) => ({ r, idx }));
+    const filteredRoster = withRanks.filter(({ r, idx }) => {
+      if (rosterFilter === "top5") return idx < 5;
+      if (rosterFilter === "photo") return PHOTO_NAMES.has(r.p.name);
+      return true;
+    });
+
+    const photoCount = withRanks.filter(({ r }) => PHOTO_NAMES.has(r.p.name)).length;
+    document.querySelectorAll(".roster-tabs .r-tab").forEach((btn) => {
+      const f = btn.dataset.filter;
+      btn.classList.toggle("active", f === rosterFilter);
+      if (f === "all") btn.textContent = `전체 통과 (${ranked.length}명)`;
+      if (f === "top5") btn.textContent = `상위 TOP ${Math.min(5, ranked.length)}`;
+      if (f === "photo") btn.textContent = `사진 프로필 (${photoCount}명)`;
+    });
+
+    $("pickerCount").textContent = `총 ${ranked.length}명 통과`;
+    $("candidatePicker").innerHTML = filteredRoster.length
+      ? filteredRoster.map(({ r, idx }) => `
+        <button type="button" role="option" aria-selected="${idx === selectedIdx}" class="cand-card${idx === selectedIdx ? " active" : ""}" data-idx="${idx}">
+          <div class="cand-top">
+            <div class="avatar avatar-md" aria-hidden="true">${avatarInner(r.p.name)}</div>
+            <div class="cand-meta">
+              <div class="cand-title-row">
+                <span class="cand-rank${idx === 0 ? " top1" : ""}">${idx === 0 ? "1위 BEST" : `${idx + 1}위`}</span>
+                <span class="cand-name">${r.p.name}</span>
+              </div>
+              <div class="cand-specs">${r.p.age}세 · ${r.p.height}cm · ${r.p.job || ""} · ${r.p.mbti || ""} · ${r.p.city} · ${r.p.rhythm}</div>
+            </div>
+            <div class="cand-score-box">
+              <div class="cand-score num">${r.total.toFixed(1)}<small>점</small></div>
+            </div>
+          </div>
+          <div class="cand-tags">${cardInterestTags(r.p, me.interests)}</div>
+          ${line(r.parts, `${r.p.name} 총점 ${r.total.toFixed(1)}점`)}
+        </button>`).join("")
+      : `<p class="facts" style="padding: var(--space-md) 0;">해당 필터에 맞는 후보가 없습니다.</p>`;
+
+    document.querySelectorAll("#candidatePicker .cand-card").forEach((btn) => {
+      btn.addEventListener("click", () => selectCandidate(+btn.dataset.idx));
+    });
+
+    $("heroBadge").textContent = rankNum === 1 ? "1위 매칭 추천 · 최고 궁합" : `${rankNum}위 매칭 추천 후보`;
+    $("heroAvatar").innerHTML = avatarInner(b.p.name);
+    $("heroName").textContent = rankNum === 1
+      ? `${b.p.name} 님이 가장 잘 어울립니다.`
+      : `${b.p.name} 님과의 매칭 분석입니다.`;
+    $("heroFacts").innerHTML = profileTags(b.p, me.interests);
+    $("heroLine").className = firstPaint ? "grow" : "";
+    $("heroLine").innerHTML = line(b.parts, `총점 ${b.total.toFixed(1)}점 (100점 만점)`);
+    $("heroWhy").innerHTML = nb(`${b.reason} (총 ${ranked.length}명 통과)`);
+    $("heroAi").innerHTML = aiBlock(b.p.name);
+    $("ledgerTitle").textContent = `${b.p.name} 님의 점수 산출 내역 (${b.total.toFixed(1)}점)`;
+    $("heroLedger").innerHTML = ledger(b);
+    tick($("fig"), b.total);
+  }
+  firstPaint = false;
+
+  $("outTitle").textContent = `필터링에서 제외된 인원 (${rejected.length}명)`;
+  $("rejected").innerHTML =
+    (rejected.length ? `<dl class="out">${rejected.map((r) => `<div><dt>${r.p.name}</dt><dd>${r.why}</dd></div>`).join("")}</dl>` : `<p class="facts">제외된 인원이 없습니다.</p>`) +
+    (selfExcluded ? `<p class="self"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>데이터 풀에 본인 프로필이 포함되어 있었으나, 정상적으로 추천 대상에서 제외되었습니다.</p>` : "");
+}
+
+let llmText = {};
+
+function buildLocalExplain(r, me) {
+  const common = me.interests.filter((x) => r.p.interests.includes(x));
+  const pos = [...r.parts].filter((x) => x.points > 0).sort((a, b) => b.points - a.points);
+  const zero = r.parts.filter((x) => x.points === 0 && x.weight > 0);
+  const topNames = pos.slice(0, 3).map((x) => `${x.label}(+${x.points.toFixed(1)}점)`).join(", ");
+  const s1 = common.length
+    ? `${r.p.name} 님은 ${common.join(", ")} 등 공통 관심사가 잘 맞고, ${topNames} 항목에서 높은 가산점을 받아 총점 ${r.total.toFixed(1)}점을 기록했습니다.`
+    : `${r.p.name} 님은 ${topNames || "기본 조건"} 항목을 중심으로 총점 ${r.total.toFixed(1)}점을 기록했습니다.`;
+  const s2 = zero.length
+    ? ` 다만 ${zero.map((x) => x.label).join(", ")} 항목에서는 조건 차이로 인해 가산점을 얻지 못한 점은 참고해 주세요.`
+    : ` 전반적인 평가 항목에서 고르게 높은 일치도를 보여 안정적인 대화가 기대됩니다.`;
+  return s1 + s2;
+}
+
+const OLLAMA_MODELS = ["liuzhiyuan:latest", "qwen3.5:2b"];
+
+// 로컬 Ollama API 호출 헬퍼 (프록시 /api/generate 우선 시도 후 직접 호출 폴백)
+async function callLocalOllama(payload) {
+  if (location.hostname.endsWith("github.io")) throw new Error("static-pages");
+  const endpoints = location.protocol.startsWith("http")
+    ? ["/api/generate", "http://localhost:11434/api/generate"]
+    : ["http://localhost:11434/api/generate", "http://localhost:3000/api/generate"];
+  let lastErr;
+  for (const url of endpoints) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data && typeof data.response === "string" && data.response.trim()) {
+        return data.response.trim();
+      }
+      throw new Error("빈 응답");
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr;
+}
+
+async function askLLM() {
+  const { me, prefs, weights } = read();
+  const pool = $("addMe").checked ? [...PROFILES, { ...me, smoker: false }] : PROFILES;
+  const { ranked } = recommend(me, prefs, weights, pool);
+  if (!ranked.length) return;
+
+  const currentSel = ranked[selectedIdx] || ranked[0];
+  const p = currentSel.p;
+  const commonInterests = me.interests.filter((x) => p.interests.includes(x));
+  const topParts = [...currentSel.parts]
+    .filter((x) => x.points > 0)
+    .sort((a, b) => b.points - a.points)
+    .map((x) => `${x.label}(+${x.points.toFixed(1)}점, ${x.note})`)
+    .join(", ");
+  const zeroParts = currentSel.parts
+    .filter((x) => x.points === 0 && x.weight > 0)
+    .map((x) => `${x.label}(${x.note})`)
+    .join(", ");
+
+  // 할루시네이션(Hallucination) 방지: 알고리즘이 확정한 사실과 점수만 설명하도록 엄격히 제한
+  const systemPrompt =
+    "당신은 매칭 알고리즘의 결과를 사람이 이해하기 쉬운 자연어로 풀어 설명하는 '매칭 결과 해설 전용 AI'입니다. " +
+    "절대로 순위나 점수를 임의로 바꾸거나 제공되지 않은 사실(없는 공통 취미, 거짓 지역/직업 등)을 지어내지 마세요(할루시네이션 엄금). " +
+    "오직 아래 [확정된 매칭 사실]에 적힌 공통점과 가산 항목만 근거로 삼아 1~2문장의 정중하고 설득력 있는 한국어 추천 사유만 출력하세요.";
+  const userPrompt =
+    `[내 프로필] 이름: ${me.name}, 나이: ${me.age}세, 직업: ${me.job}, MBTI: ${me.mbti}, 키: ${me.height}cm, 거주지: ${me.city}, 생활패턴: ${me.rhythm}, 종교: ${me.religion}, 관심사: ${me.interests.join(", ") || "없음"}\n` +
+    `[추천 상대 프로필] 이름: ${p.name}, 나이: ${p.age}세, 직업: ${p.job || "미기재"}, MBTI: ${p.mbti || "미기재"}, 키: ${p.height}cm, 거주지: ${p.city}, 생활패턴: ${p.rhythm}, 종교: ${p.religion}, 관심사: ${p.interests.join(", ")}\n` +
+    `[확정된 매칭 사실 (이 내용만 언급할 것)]\n` +
+    `- 알고리즘 산출 총점: ${currentSel.total.toFixed(1)}점 (현재 선택 순위: ${selectedIdx + 1}위)\n` +
+    `- 실제 공통 관심사 교집합: ${commonInterests.length ? commonInterests.join(", ") : "일치하는 관심사 없음 (다른 조건으로 매칭됨)"}\n` +
+    `- 핵심 가산 항목: ${topParts}\n` +
+    (zeroParts ? `- 불일치 항목(참고): ${zeroParts}\n` : "") +
+    `\n위 확정 사실에만 근거하여 왜 ${me.name} 님과 ${p.name} 님이 잘 맞는지 1~2문장으로만 설명해 주세요.`;
+
+  const btn = $("llmBtn"), status = $("llmStatus");
+  btn.disabled = true; btn.setAttribute("aria-busy", "true"); btn.textContent = "로컬 LLM 생성 중…";
+  status.className = "status"; status.textContent = "로컬 Ollama (liuzhiyuan:latest) 호출 중…";
+
+  try {
+    let text = "";
+    let usedModel = OLLAMA_MODELS[0];
+    for (const model of OLLAMA_MODELS) {
+      try {
+        usedModel = model;
+        text = await callLocalOllama({
+          model,
+          system: systemPrompt,
+          prompt: userPrompt,
+          options: { temperature: 0.2, top_p: 0.85 },
+          stream: false,
+          think: false,
+        });
+        break;
+      } catch (innerErr) {
+        if (model === OLLAMA_MODELS[OLLAMA_MODELS.length - 1]) throw innerErr;
+      }
+    }
+    const shortName = usedModel.split(":")[0];
+    llmText = { ...llmText, [p.name]: text };
+    render();
+    $("llmStatus").textContent = `로컬 LLM (${shortName}) 생성 완료 · 순위는 알고리즘에 의해 유지됩니다`;
+  } catch (e) {
+    // 로컬 Ollama 연결 실패 시 기존 내장 자연어 요약 폴백(Fallback)으로 우아하게 강등
+    llmText = { ...llmText, [p.name]: buildLocalExplain(currentSel, me) };
+    render();
+    $("llmStatus").textContent = "웹 데모 환경(로컬 Ollama 미연결) · 내장 규칙 기반 자연어 요약(Fallback)으로 생성되었습니다.";
+  } finally {
+    btn.disabled = false; btn.removeAttribute("aria-busy"); btn.textContent = "AI 추천 사유 생성";
+  }
+}
+
+function onSetupChange(e) {
+  if (!e.target.closest("aside")) return;
+  llmText = {};
+  selectedIdx = 0;
+  if ($("llmStatus")) $("llmStatus").textContent = "";
+  saveUser();
+  updateMastUser();
+  render();
+}
+document.addEventListener("input", onSetupChange);
+document.addEventListener("change", onSetupChange);
+render();
+</script>
+</body>
+</html>

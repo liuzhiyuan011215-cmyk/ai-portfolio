@@ -13,6 +13,16 @@
     return node;
   }
 
+  function demoListOf(p) {
+    if (Array.isArray(p.demos)) return p.demos;
+    return p.demoUrl ? [{ label: p.demoLabel || "라이브 데모 열기", url: p.demoUrl }] : [];
+  }
+
+  function repoListOf(p) {
+    if (Array.isArray(p.repos)) return p.repos;
+    return p.repoUrl ? [{ label: "GitHub 코드", url: p.repoUrl }] : [];
+  }
+
   function renderHeader(data) {
     const { owner, projects } = data;
     document.getElementById("owner-course").textContent = owner.course;
@@ -27,11 +37,11 @@
     em.href = `mailto:${owner.email}`;
     em.textContent = owner.email;
 
-    const liveCount = projects.filter((p) => Boolean(p.demoUrl)).length;
+    const liveDemoCount = projects.reduce((acc, p) => acc + demoListOf(p).length, 0);
     const courseCount = projects.filter((p) => p.category === "course" || p.category === "exam").length;
     const stats = [
       { value: `${projects.length}개`, label: "정리된 프로젝트" },
-      { value: `${liveCount}개`, label: "즉시 체험 라이브 데모" },
+      { value: `${liveDemoCount}개`, label: "즉시 체험 라이브 데모" },
       { value: `${courseCount}개`, label: "수업 · 실기 결과물" },
       { value: "JSON 기반", label: "코드 수정 없이 추가 가능" }
     ];
@@ -73,7 +83,7 @@
 
   function matchesFilter(project) {
     if (state.category !== "all" && project.category !== state.category) return false;
-    if (state.demoOnly && !project.demoUrl) return false;
+    if (state.demoOnly && demoListOf(project).length === 0) return false;
     if (!state.query) return true;
     const haystack = [
       project.title,
@@ -109,6 +119,8 @@
     }
 
     visible.forEach((p) => {
+      const demos = demoListOf(p);
+      const repos = repoListOf(p);
       const card = el("article", `project-card${p.featured ? " featured" : ""}`);
 
       const head = el("div", "card-head");
@@ -116,29 +128,32 @@
       const meta = el("div", "card-meta");
       meta.appendChild(el("span", "period-pill", p.period));
       if (p.featured) meta.appendChild(el("span", "featured-pill", "대표 프로젝트"));
-      if (p.demoUrl) meta.appendChild(el("span", "live-pill", "LIVE DEMO"));
+      if (demos.length > 0) meta.appendChild(el("span", "live-pill", "LIVE DEMO"));
       titleGroup.appendChild(meta);
       titleGroup.appendChild(el("h2", "project-title", p.title));
       head.appendChild(titleGroup);
 
       const actions = el("div", "card-actions");
-      if (p.demoUrl) {
-        const demoBtn = el("a", "btn btn-primary", `${p.demoLabel || "라이브 데모"} ↗`);
-        demoBtn.href = p.demoUrl;
-        demoBtn.target = "_blank";
-        demoBtn.rel = "noopener noreferrer";
-        actions.appendChild(demoBtn);
-      } else if (p.demoLabel) {
-        actions.appendChild(el("span", "btn btn-muted", p.demoLabel));
+      if (demos.length > 0) {
+        demos.forEach((d) => {
+          const demoBtn = el("a", "btn btn-primary", `${d.label} ↗`);
+          demoBtn.href = d.url;
+          demoBtn.target = "_blank";
+          demoBtn.rel = "noopener noreferrer";
+          actions.appendChild(demoBtn);
+        });
+      } else if (p.demoNote) {
+        actions.appendChild(el("span", "btn btn-muted", p.demoNote));
       }
 
-      if (p.repoUrl) {
-        const repoBtn = el("a", "btn", "GitHub 코드 ↗");
-        repoBtn.href = p.repoUrl;
+      repos.forEach((r) => {
+        const repoBtn = el("a", "btn", `${r.label} ↗`);
+        repoBtn.href = r.url;
         repoBtn.target = "_blank";
         repoBtn.rel = "noopener noreferrer";
         actions.appendChild(repoBtn);
-      }
+      });
+
       head.appendChild(actions);
       card.appendChild(head);
 
@@ -169,7 +184,7 @@
   async function init() {
     const list = document.getElementById("projects-list");
     try {
-      const res = await fetch("projects.json");
+      const res = await fetch("projects.json?v=4");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       state.data = await res.json();
       renderHeader(state.data);

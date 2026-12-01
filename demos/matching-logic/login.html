@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta property="og:title" content="소개팅 매칭 로직 · 인연(因緣)">
+<meta property="og:description" content="필터링 · 유사도 · 가중치 기반 이상형 매칭 알고리즘 실습 데모">
+<title>소개팅 매칭 로직 · 로그인</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
+<style>
+/* Hallmark · genre: editorial · macrostructure: Split (story | form) · theme: "홍실과 먹, 인연의 장부" (light only)
+ * paper oklch(97.6% .004 250) · card oklch(99.7% .002 250) · ink oklch(22% .015 260) · thread oklch(55% .19 25)
+ * display Noto Serif KR 700 · body Pretendard · figure Fraunces
+ */
+:root {
+  --color-paper:   oklch(97.6% 0.004 250);
+  --color-card:    oklch(99.7% 0.002 250);
+  --color-paper-2: oklch(95%   0.006 250);
+  --color-rule:    oklch(89%   0.008 250);
+  --color-muted:   oklch(48%   0.014 250);
+  --color-ink:     oklch(22%   0.015 260);
+  --color-ink-2:   oklch(32%   0.015 260);
+  --color-thread:  oklch(55%   0.19  25);
+  --color-thread-2:oklch(95.5% 0.025 25);
+  --color-thread-ink: oklch(46% 0.17 25);
+  color-scheme: light;
+
+  --font-display: "Noto Serif KR", "AppleMyungjo", serif;
+  --font-body: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  --font-figure: "Fraunces", "Noto Serif KR", serif;
+
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-base: 1rem; --text-lg: 1.25rem;
+  --text-hero: clamp(2.1rem, 3.2vw + 1rem, 3.4rem);
+
+  --space-2xs: 0.25rem; --space-xs: 0.5rem; --space-sm: 0.75rem; --space-md: 1rem;
+  --space-lg: 1.5rem; --space-xl: 2.5rem; --space-2xl: 4rem;
+
+  --radius: 8px; --radius-lg: 16px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--color-paper); color: var(--color-ink); font: 400 var(--text-base)/1.65 var(--font-body); word-break: keep-all; overflow-wrap: anywhere; -webkit-font-smoothing: antialiased; }
+:focus-visible { outline: 2px solid var(--color-thread); outline-offset: 2px; }
+h1, h2 { font-family: var(--font-display); font-weight: 700; margin: 0; line-height: 1.25; letter-spacing: -0.01em; }
+p { margin: 0; }
+
+/* 刊头 */
+.mast { width: 100%; max-width: 1180px; margin: 0 auto; padding: var(--space-lg); display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.brand { display: flex; align-items: center; gap: var(--space-xs); font: 700 var(--text-base)/1 var(--font-display); color: var(--color-ink); text-decoration: none; }
+.brand svg { flex: none; }
+.mast small { color: var(--color-muted); font-size: var(--text-sm); }
+
+/* 本体：左边讲故事，右边是登录卡片 */
+.page { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: var(--space-xl) var(--space-lg) var(--space-2xl); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 420px); gap: var(--space-2xl); align-items: center; }
+@media (max-width: 899px) { .page { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); padding-top: var(--space-md); } }
+
+.story h1 { font-size: var(--text-hero); }
+.story h1 em { font-style: normal; color: var(--color-thread); }
+.lead { margin-top: var(--space-lg); color: var(--color-muted); font-size: 1.0625rem; max-width: 34em; }
+
+/* 样例：一条红线就是一份得分 */
+.sample { margin-top: var(--space-xl); padding: var(--space-lg); background: var(--color-card); border: 1px solid var(--color-rule); border-radius: var(--radius-lg); max-width: 34rem; }
+.sample-top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-md); }
+.sample-top span { color: var(--color-muted); font-size: var(--text-sm); }
+.sample-top b { font: 500 2rem/1 var(--font-figure); font-variant-numeric: tabular-nums; }
+.sample-top b small { font: 400 var(--text-sm) var(--font-body); color: var(--color-muted); margin-left: 2px; }
+.bar { position: relative; height: 10px; margin-top: var(--space-md); border-radius: 999px; background: var(--color-paper-2); overflow: hidden; }
+.bar i { position: absolute; top: 0; bottom: 0; background: var(--color-thread); box-shadow: 2px 0 0 var(--color-card); transform-origin: left; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); margin: var(--space-sm) 0 0; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--color-muted); }
+.legend b { color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.stats { display: flex; gap: var(--space-xl); margin-top: var(--space-xl); }
+.stats div { display: flex; flex-direction: column; }
+.stats b { font: 300 2.25rem/1 var(--font-figure); font-variant-numeric: tabular-nums; }
+.stats span { color: var(--color-muted); font-size: var(--text-sm); margin-top: var(--space-2xs); }
+
+/* 登录卡片 */
+.card { background: var(--color-card); border: 1px solid var(--color-rule); border-radius: var(--radius-lg); padding: var(--space-xl); box-shadow: 0 1px 2px oklch(22% 0.015 260 / 0.04), 0 12px 32px -12px oklch(22% 0.015 260 / 0.10); }
+@media (max-width: 899px) { .card { padding: var(--space-lg); } .login { order: -1; } }
+.card h2 { font-size: 1.625rem; }
+.card h2 + p { margin-top: var(--space-xs); color: var(--color-muted); font-size: var(--text-sm); }
+.field { margin-top: var(--space-lg); }
+.field label { display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: var(--space-xs); }
+.input { position: relative; }
+.input input { width: 100%; height: 52px; padding: 0 var(--space-md); border: 1px solid var(--color-rule); border-radius: var(--radius); background: var(--color-card); color: var(--color-ink); font: 400 var(--text-base) var(--font-body); transition: border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out); }
+.input input:hover { border-color: oklch(78% 0.01 250); }
+.input input:focus { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 3px oklch(22% 0.015 260 / 0.08); }
+.input input[aria-invalid="true"] { border-color: var(--color-thread); }
+.input:has(.peek) input { padding-right: 4.5rem; }
+.peek { position: absolute; right: 6px; top: 6px; height: 40px; padding: 0 var(--space-sm); border: 0; border-radius: 6px; background: transparent; color: var(--color-muted); font: 500 var(--text-sm) var(--font-body); cursor: pointer; }
+.peek:hover { background: var(--color-paper-2); color: var(--color-ink); }
+.err { min-height: 1.5em; margin-top: var(--space-sm); color: var(--color-thread-ink); font-size: var(--text-sm); }
+.go { width: 100%; height: 54px; margin-top: var(--space-2xs); border: 0; border-radius: var(--radius); background: var(--color-ink); color: var(--color-card); font: 600 1.0625rem var(--font-body); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); transition: background-color 120ms var(--ease-out); }
+.go:hover { background: var(--color-ink-2); }
+.go:active { transform: translateY(1px); }
+.go svg { transition: transform 200ms var(--ease-out); }
+.go:hover svg { transform: translateX(3px); }
+.demo { margin-top: var(--space-lg); padding: var(--space-sm) var(--space-md); border-radius: var(--radius); background: var(--color-thread-2); color: var(--color-thread-ink); font-size: var(--text-sm); display: flex; gap: var(--space-xs); align-items: flex-start; }
+.demo svg { flex: none; margin-top: 3px; }
+.demo code { font: 600 var(--text-sm) var(--font-body); color: var(--color-ink); }
+.hint { margin-top: var(--space-md); color: var(--color-muted); font-size: var(--text-xs); }
+
+footer { width: 100%; max-width: 1180px; margin: 0 auto; padding: var(--space-lg); border-top: 1px solid var(--color-rule); color: var(--color-muted); font-size: var(--text-sm); display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-xs) var(--space-md); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar i { animation: grow 700ms var(--ease-out) both; animation-delay: calc(300ms + var(--i, 0) * 70ms); }
+  @keyframes grow { from { transform: scaleX(0); } }
+  .story, .login { animation: rise 600ms var(--ease-out) both; }
+  .login { animation-delay: 80ms; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+}
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <a class="brand" href="login.html" aria-label="인연 처음으로">
+    <svg width="28" height="16" viewBox="0 0 28 16" aria-hidden="true"><circle cx="4" cy="8" r="3.2" fill="oklch(22% 0.015 260)"/><circle cx="24" cy="8" r="3.2" fill="oklch(22% 0.015 260)"/><path d="M4 8c5-7 8 7 10 0s5-7 10 0" fill="none" stroke="oklch(55% 0.19 25)" stroke-width="1.8" stroke-linecap="round"/></svg>
+    인연
+  </a>
+  <small>7주차 실습 4 · 매칭 로직</small>
+</header>
+
+<main class="page">
+  <section class="story" aria-labelledby="storyTitle">
+    <h1 id="storyTitle">왜 이 사람인지,<br><em>점수</em>로 보여 드려요.</h1>
+    <p class="lead">나이·흡연·지역·종교로 먼저 거르고, 관심사·생활 패턴·나이·키를 점수로 매겨 가장 잘 맞는 사람을 찾아요. 순위는 규칙으로만 정하고, AI는 이유를 다듬기만 해요.</p>
+
+    <figure class="sample" id="sample" aria-label="추천 예시" style="margin-inline:0"></figure>
+
+    <div class="stats">
+      <div><b id="statPool">24</b><span>가상 프로필</span></div>
+      <div><b>4</b><span>거르기 조건</span></div>
+      <div><b>6</b><span>점수 항목</span></div>
+    </div>
+  </section>
+
+  <section class="login" aria-labelledby="loginTitle">
+    <form class="card" id="loginForm" novalidate>
+      <h2 id="loginTitle">로그인</h2>
+      <p>시연용 계정이 미리 입력돼 있어요. 들어가기만 누르세요.</p>
+
+      <div class="field">
+        <label for="uid">아이디</label>
+        <div class="input"><input id="uid" name="uid" autocomplete="username" value="jiwon" required></div>
+      </div>
+      <div class="field">
+        <label for="upw">비밀번호</label>
+        <div class="input">
+          <input id="upw" name="upw" type="password" autocomplete="current-password" value="1234" required>
+          <button class="peek" type="button" id="peek" aria-controls="upw" aria-pressed="false">보기</button>
+        </div>
+      </div>
+      <p class="err" id="err" role="alert"></p>
+      <button class="go" type="submit">들어가기
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 9h11M10 4.5 14.5 9 10 13.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+
+      <p class="demo">
+        <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M7 6.2v3.6M7 4.2v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>시연용 계정: 아이디 <code>jiwon</code>, 비밀번호 <code>1234</code> (유지원, 24세, 충주)</span>
+      </p>
+      <p class="hint">들어간 뒤 오른쪽 ‘조건 설정’에서 내 프로필과 조건을 바로 바꿀 수 있어요.</p>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <span>국립한국교통대학교 · 7주차 실습 4</span>
+  <span>가상 프로필 24명으로 만든 과제용 화면이에요.</span>
+</footer>
+
+<script src="match.js"></script>
+<script>
+const DEMO = { id: "jiwon", pw: "1234" };
+const DEFAULT_USER = {
+  id: "jiwon", name: "유지원", gender: "남성",
+  age: 24, height: 170, job: "대학생(개발자)", mbti: "INTJ", city: "충주", religion: "무교", rhythm: "아침형", smoker: false,
+  interests: ["등산", "영화", "요리"],
+  prefs: { ageMin: 22, ageMax: 30, idealHeight: 163, noSmoker: true, sameCity: false, sameReligion: false },
+  weights: { interests: 30, rhythm: 15, city: 20, religion: 10, age: 15, height: 10 },
+};
+const $ = (id) => document.getElementById(id);
+
+// 왼쪽 예시: 시연 계정 조건으로 실제 1위를 계산해서 보여 준다
+(function sample() {
+  const u = DEFAULT_USER;
+  const { ranked } = recommend({ ...u, name: u.name }, u.prefs, u.weights);
+  const b = ranked[0];
+  $("statPool").textContent = PROFILES.length;
+  let off = 0;
+  const segs = b.parts.filter((x) => x.points > 0).map((x, i) => {
+    const s = `<i style="left:${off}%;width:${x.points}%;--i:${i}"></i>`;
+    off += x.points;
+    return s;
+  }).join("");
+  const top = b.parts.filter((x) => x.points > 0).sort((a, c) => c.points - a.points);
+  $("sample").innerHTML = `
+    <div class="sample-top"><span>예시 · ${u.name} 님의 1위</span><b>${b.total.toFixed(1)}<small>점</small></b></div>
+    <div class="bar" role="img" aria-label="${b.p.name} 님 총점 ${b.total.toFixed(1)}점">${segs}</div>
+    <ul class="legend">${top.map((x) => `<li>${x.label} <b>+${x.points.toFixed(1)}</b></li>`).join("")}</ul>`;
+})();
+
+$("peek").addEventListener("click", () => {
+  const show = $("upw").type === "password";
+  $("upw").type = show ? "text" : "password";
+  $("peek").textContent = show ? "숨기기" : "보기";
+  $("peek").setAttribute("aria-pressed", String(show));
+});
+
+$("loginForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const id = $("uid").value.trim(), pw = $("upw").value;
+  const ok = id === DEMO.id && pw === DEMO.pw;
+  $("uid").setAttribute("aria-invalid", String(!ok));
+  $("upw").setAttribute("aria-invalid", String(!ok));
+  if (!ok) {
+    $("err").textContent = "아이디 또는 비밀번호가 맞지 않아요. 시연용 계정은 jiwon / 1234예요.";
+    return;
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem("matching_user") || "null");
+    // 같은 계정으로 다시 들어오면 지난번에 바꾼 조건을 그대로 쓴다
+    localStorage.setItem("matching_user", JSON.stringify(saved && saved.id === id ? saved : DEFAULT_USER));
+    location.href = "index.html";
+  } catch {
+    location.href = "index.html#guest"; // 저장소를 못 쓰는 브라우저에서도 들어갈 수 있게
+  }
+});
+</script>
+</body>
+</html>

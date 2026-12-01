@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <script src="demo-mock.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>TaskFlow · 과제 제출 및 확인 시스템</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  
+  <style>
+    :root {
+      --paper: #f8f9fa;
+      --paper-card: #ffffff;
+      --paper-subtle: #f1f3f5;
+      --ink: #111827;
+      --ink-muted: #4b5563;
+      --ink-subtle: #9ca3af;
+      --rule: #e5e7eb;
+      --cobalt: #1d4ed8;
+      --cobalt-hover: #1e40af;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: var(--paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .font-display {
+      font-family: 'Space Grotesk', 'Pretendard', sans-serif;
+    }
+
+    .ruler-border {
+      border: 1px solid var(--rule);
+    }
+    .ruler-border-b {
+      border-bottom: 1px solid var(--rule);
+    }
+    .ruler-border-t {
+      border-top: 1px solid var(--rule);
+    }
+
+    .btn-cobalt {
+      background-color: var(--cobalt);
+      color: #ffffff;
+      transition: background-color 0.12s ease, transform 0.08s ease;
+    }
+    .btn-cobalt:hover {
+      background-color: var(--cobalt-hover);
+    }
+    .btn-cobalt:active {
+      transform: translateY(1px);
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+    }
+    .btn-secondary:hover {
+      background-color: var(--paper-subtle);
+      border-color: #cbd5e1;
+    }
+    .btn-secondary:active {
+      transform: translateY(1px);
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Mobile responsive card list for professor table */
+    @media (max-width: 768px) {
+      .desktop-table-container {
+        display: none !important;
+      }
+      .mobile-cards-container {
+        display: block !important;
+      }
+    }
+    @media (min-width: 769px) {
+      .desktop-table-container {
+        display: block !important;
+      }
+      .mobile-cards-container {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- ======================================================== -->
+  <!-- 1. AUTH GATEWAY (로그인 게이트웨이) -->
+  <!-- ======================================================== -->
+  <div id="view-login" class="flex-1 flex flex-col justify-center items-center px-4 py-8 sm:py-16">
+    <div class="w-full max-w-[420px] space-y-5">
+      
+      <!-- Minimalist Masthead -->
+      <div class="space-y-1 text-left border-l-2 border-blue-700 pl-3">
+        <div class="font-mono text-[11px] font-semibold text-blue-700 tracking-wider uppercase">
+          SYS://AUTH_GATEWAY · 2026.FALL
+        </div>
+        <h1 class="font-display text-xl sm:text-2xl font-bold tracking-tight text-neutral-900">
+          과제 제출 및 확인 시스템
+        </h1>
+        <p class="text-xs text-neutral-500">
+          동일 Wi-Fi 실습 시스템 · 신분 증명 정보를 선택해 로그인하세요
+        </p>
+      </div>
+
+      <!-- Login Card -->
+      <div class="bg-white ruler-border rounded-lg p-5 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+        
+        <!-- Role Tabs -->
+        <div class="grid grid-cols-2 p-1 bg-neutral-100 rounded-md border border-neutral-200/80 text-xs font-medium">
+          <button id="auth-tab-stu" onclick="switchAuthRole('student')" class="py-2 rounded font-semibold transition-all bg-white text-neutral-900 shadow-sm">
+            🎓 학생 로그인
+          </button>
+          <button id="auth-tab-prof" onclick="switchAuthRole('professor')" class="py-2 rounded font-semibold transition-all text-neutral-500 hover:text-neutral-800">
+            👨‍🏫 교수 로그인
+          </button>
+        </div>
+
+        <form onsubmit="handleAuthSubmit(event)" class="space-y-3.5">
+          <div>
+            <label id="auth-label-id" class="block font-mono text-[11px] font-semibold text-neutral-600 uppercase tracking-wider mb-1">
+              학번 / STUDENT ID
+            </label>
+            <input id="auth-input-id" type="text" required placeholder="예: 20261001" class="w-full px-3 py-2.5 text-xs font-mono rounded-md bg-neutral-50 border border-neutral-300 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-colors">
+          </div>
+
+          <div>
+            <label class="block font-mono text-[11px] font-semibold text-neutral-600 uppercase tracking-wider mb-1">
+              비밀번호 / PASSWORD
+            </label>
+            <input id="auth-input-pwd" type="password" required placeholder="비밀번호를 입력하세요" class="w-full px-3 py-2.5 text-xs font-mono rounded-md bg-neutral-50 border border-neutral-300 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-colors">
+          </div>
+
+          <div id="auth-error-msg" class="hidden text-xs text-red-600 font-mono flex items-center gap-1">
+            <span>✕</span> <span id="auth-error-text">인증 실패</span>
+          </div>
+
+          <button type="submit" id="btn-login-submit" class="w-full py-2.5 sm:py-3 rounded-md btn-cobalt font-semibold text-xs tracking-wide shadow-sm">
+            로그인 및 접속 →
+          </button>
+        </form>
+
+        <div class="pt-3 ruler-border-t flex items-center justify-between text-[11px] font-mono text-neutral-500">
+          <span>테스트 계정:</span>
+          <div class="space-x-2">
+            <button onclick="fillAuthSample('student')" class="hover:text-blue-700 underline underline-offset-2">학생 (20261001)</button>
+            <span>·</span>
+            <button onclick="fillAuthSample('professor')" class="hover:text-blue-700 underline underline-offset-2">교수 (professor)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Network Info -->
+      <div class="font-mono text-[11px] text-neutral-500 flex items-center justify-between px-1">
+        <span>BIND: 0.0.0.0:5000</span>
+        <span class="text-neutral-700 font-semibold" id="lan-display-url">GitHub Pages 데모 모드 (브라우저 로컬 저장)</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ======================================================== -->
+  <!-- 2. STUDENT WORKBENCH (학생 워크벤치 · 모바일/PC 반응형) -->
+  <!-- ======================================================== -->
+  <div id="view-student" class="hidden flex-1 flex flex-col">
+    
+    <!-- Top Header -->
+    <header class="bg-white ruler-border-b sticky top-0 z-20">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+        <div class="flex items-center space-x-2.5 sm:space-x-3">
+          <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-neutral-900 text-white">TF</span>
+          <div class="h-4 w-px bg-neutral-200"></div>
+          <div class="font-mono text-xs tracking-tight text-neutral-800">
+            <span class="text-neutral-400">STUDENT /</span> <span id="hdr-stu-name">왕학생</span> <span class="text-neutral-400 font-normal" id="hdr-stu-id">(20261001)</span>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-2.5 sm:space-x-3">
+          <div class="font-mono text-[11px] text-neutral-400 hidden md:inline" id="stu-lan-badge">
+            DEMO MODE (로컬 저장)
+          </div>
+          <button onclick="logoutSession()" class="px-2.5 py-1 text-xs font-mono rounded btn-secondary text-neutral-600 hover:text-red-700">
+            로그아웃
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+      
+      <!-- Left Rail: Categorized Ledger -->
+      <aside class="lg:col-span-4 space-y-4">
+        
+        <!-- PENDING SECTION -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between pb-1 border-b border-neutral-200">
+            <span class="font-mono text-[11px] font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1.5">
+              <span>●</span> 제출 대기 과제 (PENDING)
+            </span>
+            <span id="badge-pending-count" class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-amber-100 text-amber-800 font-semibold">1</span>
+          </div>
+          <div id="stu-pending-list" class="space-y-1.5"></div>
+        </div>
+
+        <!-- COMPLETED SECTION -->
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-between pb-1 border-b border-neutral-200">
+            <span class="font-mono text-[11px] font-bold text-emerald-700 uppercase tracking-wider flex items-center gap-1.5">
+              <span>✓</span> 제출 완료 이력 (COMPLETED)
+            </span>
+            <span id="badge-completed-count" class="font-mono text-[10px] px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 font-semibold">0</span>
+          </div>
+          <div id="stu-completed-list" class="space-y-1.5"></div>
+        </div>
+
+      </aside>
+
+      <!-- Right Main: Current Assignment Detail & Submission Area -->
+      <section class="lg:col-span-8 space-y-4 sm:space-y-5">
+        
+        <!-- Assignment Spec Sheet -->
+        <div class="bg-white ruler-border rounded-lg p-4 sm:p-5 space-y-3 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div class="flex items-start justify-between gap-4 border-b border-neutral-100 pb-3">
+            <div>
+              <div class="font-mono text-[11px] text-blue-700 font-semibold uppercase" id="spec-course">
+                소프트웨어 실무 프로젝트
+              </div>
+              <h2 class="font-display text-base sm:text-lg font-bold text-neutral-900 mt-0.5" id="spec-title">
+                실습 1: 숙제 확인 시스템 만들기 (과제 제출 확인 시스템)
+              </h2>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="font-mono text-[10px] uppercase text-neutral-400 block">DEADLINE</span>
+              <span class="font-mono text-xs font-bold text-neutral-900 tabular" id="spec-deadline">2026-09-24 23:59</span>
+            </div>
+          </div>
+
+          <p class="text-xs text-neutral-600 leading-relaxed" id="spec-desc">
+            자신의 노트북을 서버로 하여 프로그램을 띄운 후(0.0.0.0:5000), 같은 Wi-Fi에 있는 교수나 동료에게 링크를 주어 숙제를 올리거나 올린 숙제를 확인하는 시스템을 구축합니다.
+          </p>
+
+          <div id="spec-req-container" class="bg-neutral-50 ruler-border rounded p-3 font-mono text-[11px] space-y-1.5 text-neutral-700">
+            <div class="text-neutral-400 text-[10px] uppercase font-bold tracking-wider">과제 제출 요건 (REQUIREMENTS):</div>
+            <div id="spec-req-list" class="space-y-1">
+              <div>[01] 내 노트북에서 서버를 실행하고 같은 와이파이(IP:5000)로 접속 가능할 것</div>
+              <div>[02] 로그인 시 교수/학생 권한이 엄격히 분리될 것</div>
+              <div>[03] 교수는 제출물을 한눈에 보고 다운로드할 수 있을 것</div>
+              <div>[04] 실행 명령어는 README에 한 줄로 작성할 것</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload Workspace Card -->
+        <div class="bg-white ruler-border rounded-lg p-4 sm:p-5 space-y-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+          <div class="flex items-center justify-between border-b border-neutral-100 pb-2">
+            <h3 class="font-display text-sm font-bold text-neutral-900 uppercase tracking-wide flex items-center gap-2">
+              <span>📝</span> 과제 작성 및 제출 워크스페이스
+            </h3>
+            <span class="font-mono text-[11px] text-neutral-400">텍스트 입력 또는 파일 첨부 (택1 필수)</span>
+          </div>
+
+          <!-- 1. Text Submission Area (Enlarged on top) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="block font-mono text-[11px] font-bold text-neutral-800 uppercase tracking-wider flex items-center gap-1">
+                <span>[1]</span> 과제 본문 / GitHub 링크 / 제출 설명 (직접 작성)
+              </label>
+              <span class="text-[10px] font-mono text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">
+                파일 없이 텍스트만으로 제출 가능
+              </span>
+            </div>
+            <textarea id="input-sub-remark" rows="5" placeholder="과제 본문 작성, 코드 설명, GitHub/GitLab 저장소 링크, 실습 소감 또는 교수님께 전달할 메모를 자유롭게 입력하세요.&#10;※ 별도 첨부파일 없이 텍스트/링크만 입력하여도 정상 제출됩니다." class="w-full px-3.5 py-2.5 text-xs leading-relaxed rounded-md bg-neutral-50 border border-neutral-300 focus:outline-none focus:bg-white focus:border-blue-600 focus:ring-1 focus:ring-blue-600 transition-all font-sans"></textarea>
+          </div>
+
+          <!-- 2. Attachment Area (Compact Dropzone with 1-click / drag-and-drop) -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="block font-mono text-[11px] font-bold text-neutral-800 uppercase tracking-wider flex items-center gap-1">
+                <span>[2]</span> 첨부파일 추가 (선택 사항)
+              </label>
+              <span class="font-mono text-[10px] text-neutral-400">ZIP, PDF, DOCX, PY 등 (≤50MB)</span>
+            </div>
+
+            <!-- Clickable & Draggable Dropzone -->
+            <div id="drop-zone" onclick="document.getElementById('file-native-input').click()" class="cursor-pointer border border-dashed border-neutral-300 hover:border-blue-500 rounded-md p-3.5 sm:p-4 text-center transition-all bg-neutral-50/60 hover:bg-blue-50/30">
+              <input id="file-native-input" type="file" class="hidden" onchange="onFileChosen(event)">
+              
+              <!-- Idle state -->
+              <div id="dropzone-idle-content" class="flex items-center justify-center gap-2.5 text-neutral-600">
+                <span class="text-xl">📎</span>
+                <div class="text-left">
+                  <div id="drop-label-title" class="font-mono text-xs font-semibold text-neutral-800">
+                    클릭하여 파일 선택 또는 여기에 드래그 앤 드롭
+                  </div>
+                  <div id="drop-label-sub" class="text-[10px] text-neutral-400">
+                    소스코드 압축파일(.zip), 보고서 문서(.docx, .pdf) 등 (선택 사항)
+                  </div>
+                </div>
+              </div>
+
+              <!-- File selected state -->
+              <div id="dropzone-selected-content" class="hidden flex items-center justify-between bg-white p-2 rounded border border-blue-200">
+                <div class="flex items-center gap-2 overflow-hidden text-left">
+                  <span class="text-lg">📁</span>
+                  <div class="truncate">
+                    <div id="selected-file-name" class="font-mono text-xs font-bold text-blue-700 truncate">--</div>
+                    <div id="selected-file-size" class="font-mono text-[10px] text-neutral-400">--</div>
+                  </div>
+                </div>
+                <button type="button" onclick="event.stopPropagation(); clearChosenFile();" class="px-2.5 py-1 text-[11px] font-semibold rounded font-mono bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 shrink-0">
+                  ✕ 첨부 취소
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Action Bar -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 border-t border-neutral-100">
+            <span class="text-[11px] text-neutral-500 flex items-center gap-1.5">
+              <span>💡</span> <span>본문 텍스트 작성 또는 파일 첨부 중 <strong>하나만 있어도</strong> 즉시 제출 가능합니다.</span>
+            </span>
+            <button onclick="commitStudentSubmission()" id="btn-commit-sub" class="w-full sm:w-auto px-5 py-2.5 rounded-md btn-cobalt font-semibold text-xs tracking-wide shadow-sm flex items-center justify-center gap-1.5">
+              <span>🚀</span> <span>과제 제출 확정 (COMMIT)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- My Submission Record Card -->
+        <div class="bg-white ruler-border rounded-lg p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between border-b border-neutral-100 pb-2">
+            <span class="font-mono text-xs font-bold uppercase text-neutral-800">내 제출 기록 (MY_SUBMISSION_RECORD)</span>
+            <span id="self-status-pill" class="font-mono text-[10px] px-2 py-0.5 rounded font-semibold bg-amber-100 text-amber-800 border border-amber-300">
+              STATUS: PENDING [미제출]
+            </span>
+          </div>
+
+          <div id="self-submission-box" class="p-3 bg-neutral-50 ruler-border rounded text-xs space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div id="self-display-filename" class="font-mono font-bold text-neutral-800 break-all">
+                  아직 제출된 과제 파일이 없습니다
+                </div>
+                <div class="font-mono text-[11px] text-neutral-400 mt-0.5 flex items-center gap-2">
+                  <span id="self-display-size">--</span>
+                  <span>•</span>
+                  <span id="self-display-time" class="tabular">상단에서 내용을 입력하거나 파일을 첨부하세요</span>
+                </div>
+              </div>
+
+              <div id="self-action-btns" class="hidden flex items-center gap-1.5 self-end sm:self-auto">
+                <button id="btn-self-preview" class="px-2.5 py-1 text-xs font-mono rounded btn-secondary text-blue-700 font-semibold">
+                  👁️ 미리보기
+                </button>
+                <a id="btn-self-download" href="#" class="px-2.5 py-1 text-xs font-mono rounded btn-secondary font-semibold">
+                  ⬇️ 다운로드
+                </a>
+              </div>
+            </div>
+
+            <!-- Submitted text display box -->
+            <div id="self-display-comment-box" class="hidden text-xs bg-white p-2.5 rounded border border-neutral-200 text-neutral-800 space-y-1">
+              <div class="text-[10px] font-mono text-neutral-400 font-bold uppercase flex items-center gap-1">
+                <span>💬</span> <span>작성한 본문 / 링크 / 메모:</span>
+              </div>
+              <div id="self-display-comment-text" class="font-sans whitespace-pre-wrap leading-relaxed text-neutral-800 text-xs"></div>
+            </div>
+            
+            <!-- Grade / Feedback Display (With Strict Privacy Protection) -->
+            <div id="self-grade-banner" class="pt-2 border-t border-neutral-200/80 font-mono text-[11px]">
+              <span class="text-neutral-400">과제를 제출하면 채점 상태가 표시됩니다.</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+
+  <!-- ======================================================== -->
+  <!-- 3. PROFESSOR CONSOLE (교수 전용 관리 총괄 작업대) -->
+  <!-- ======================================================== -->
+  <div id="view-prof" class="hidden flex-1 flex flex-col">
+    
+    <!-- Top Header -->
+    <header class="bg-white ruler-border-b sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+        
+        <div class="flex items-center space-x-2.5 sm:space-x-3">
+          <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-blue-700 text-white">TF/PROF</span>
+          <div class="h-4 w-px bg-neutral-200"></div>
+          <div class="font-mono text-xs tracking-tight text-neutral-800">
+            <span class="text-neutral-400">INSTRUCTOR /</span> 박교수 (Prof. Park)
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-2">
+          <button onclick="openNewAssignmentModal()" class="px-2.5 sm:px-3 py-1 text-xs font-mono rounded btn-cobalt flex items-center gap-1 shadow-sm font-semibold" title="신규 과제 출제">
+            <span>➕</span> <span class="hidden sm:inline">새 과제</span> 출제
+          </button>
+          <button onclick="downloadGradeCSV()" class="px-2.5 py-1 text-xs font-mono rounded btn-secondary flex items-center gap-1" title="엑셀 호환 CSV 성적부 다운로드">
+            <span>📊</span> <span class="hidden sm:inline">성적표</span> CSV
+          </button>
+          <button onclick="downloadBatchZip()" class="px-2.5 sm:px-3 py-1 text-xs font-mono rounded btn-secondary flex items-center gap-1 shadow-sm" title="전체 수강생 과제 일괄 압축 다운로드">
+            <span>📦</span> <span class="hidden sm:inline">전체 과제</span> ZIP
+          </button>
+          <button onclick="logoutSession()" class="px-2.5 py-1 text-xs font-mono rounded btn-secondary text-neutral-600 hover:text-red-700">
+            로그아웃
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex-1 w-full space-y-4 sm:space-y-5">
+      
+      <!-- Assignment Selector & Reactive Stats Strip -->
+      <div class="bg-white ruler-border rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <span class="font-mono text-[11px] font-semibold text-neutral-500 uppercase shrink-0">과제 선택:</span>
+          <select id="prof-assignment-dropdown" onchange="onProfSwitchAssignment(this.value)" class="w-full sm:w-auto px-2.5 py-1.5 text-xs font-semibold rounded bg-neutral-50 border border-neutral-300 focus:outline-none focus:border-blue-600">
+          </select>
+          <button onclick="openNewAssignmentModal()" class="px-2.5 sm:px-3 py-1.5 text-xs font-mono font-semibold rounded btn-cobalt flex items-center gap-1.5 shadow-sm shrink-0 active:scale-95 transition-all" title="새로운 과제 출제 및 학생들에게 배포">
+            <span>➕</span>
+            <span>새 과제 출제</span>
+          </button>
+          <button onclick="openEditAssignmentModal()" class="px-2.5 py-1.5 text-xs font-mono font-semibold rounded bg-white ruler-border text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 flex items-center gap-1 shadow-sm shrink-0 active:scale-95 transition-all" title="현재 선택된 과제 수정 (마감기한 연장 등)">
+            <span>✏️</span>
+            <span>과제 수정</span>
+          </button>
+          <button onclick="openDeleteAssignmentModal()" class="px-2.5 py-1.5 text-xs font-mono font-semibold rounded bg-white ruler-border text-red-600 hover:bg-red-50 hover:border-red-300 flex items-center gap-1 shadow-sm shrink-0 active:scale-95 transition-all" title="현재 선택된 과제 삭제 (교수 비밀번호 확인)">
+            <span>🗑️</span>
+            <span>과제 삭제</span>
+          </button>
+        </div>
+
+        <!-- Metrics Strip -->
+        <div class="flex items-center gap-4 sm:gap-6 font-mono text-xs border-t md:border-t-0 md:border-l border-neutral-200 pt-3 md:pt-0 md:pl-6 overflow-x-auto">
+          <div>
+            <span class="text-neutral-400 text-[10px] block uppercase">전체 학생</span>
+            <span id="metric-prof-enrolled" class="font-bold text-neutral-900 tabular">32</span>
+          </div>
+          <div>
+            <span class="text-neutral-400 text-[10px] block uppercase">제출 완료</span>
+            <span id="metric-prof-submitted" class="font-bold text-blue-700 tabular">28</span>
+          </div>
+          <div>
+            <span class="text-neutral-400 text-[10px] block uppercase">채점 완료</span>
+            <span id="metric-prof-graded" class="font-bold text-emerald-700 tabular">0</span>
+          </div>
+          <div>
+            <span class="text-neutral-400 text-[10px] block uppercase">미채점</span>
+            <span id="metric-prof-ungraded" class="font-bold text-neutral-600 tabular">28</span>
+          </div>
+          <div>
+            <span class="text-neutral-400 text-[10px] block uppercase">미제출</span>
+            <span id="metric-prof-missing" class="font-bold text-amber-600 tabular">4</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Core Work: Submissions Table & Mobile Cards -->
+      <div class="bg-white ruler-border rounded-lg overflow-hidden shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        
+        <!-- Toolbar: Filters + Separated Action Buttons (Save Grades vs Publish Grades) -->
+        <div class="p-3 ruler-border-b bg-neutral-50/70 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          
+          <!-- Filter Tabs -->
+          <div class="flex items-center space-x-1 font-mono text-xs overflow-x-auto pb-1 lg:pb-0">
+            <button id="tab-filter-all" onclick="setProfTableTab('all')" class="px-2.5 py-1.5 rounded font-semibold transition-all bg-white ruler-border text-neutral-900 shadow-sm shrink-0">
+              전체 학생 (32)
+            </button>
+            <button id="tab-filter-sub" onclick="setProfTableTab('submitted')" class="px-2.5 py-1.5 rounded font-semibold transition-all text-neutral-500 hover:text-neutral-800 shrink-0">
+              제출 완료 (28)
+            </button>
+            <button id="tab-filter-mis" onclick="setProfTableTab('missing')" class="px-2.5 py-1.5 rounded font-semibold transition-all text-amber-700 hover:text-amber-900 bg-amber-50/60 border border-amber-200 shrink-0">
+              ⚠️ 미제출 명단 (4)
+            </button>
+          </div>
+
+          <!-- Controls: Two Independent Buttons + Copy Notice + Search -->
+          <div class="flex items-center flex-wrap gap-2">
+            <!-- Button 1: Save / Submit Grades (Requires Password) -->
+            <button onclick="openSubmitGradesModal()" class="px-3 py-1.5 text-xs font-mono font-semibold rounded transition-all flex items-center gap-1.5 shadow-sm bg-neutral-900 text-white hover:bg-neutral-800 active:scale-95" title="교수 비밀번호 입력 후 채점 저장">
+              <span>💾</span>
+              <span>채점 저장</span>
+            </button>
+
+            <!-- Button 2: Grade Visibility Toggle (Default: PRIVATE, Password to publish) -->
+            <button id="btn-publish-toggle" onclick="onTogglePublishClicked()" class="px-3 py-1.5 text-xs font-mono font-semibold rounded transition-all flex items-center gap-1.5 bg-neutral-100 ruler-border text-neutral-700 hover:bg-neutral-200 shadow-sm" title="학생들에게 성적 공개 또는 비공개 회수">
+              <span id="icon-publish-toggle">🔒</span>
+              <span id="text-publish-toggle">성적 공개: 비공개</span>
+            </button>
+
+            <button onclick="copyMissingStudentsNotice()" class="px-2.5 py-1.5 text-xs font-mono rounded btn-secondary text-neutral-700 hover:text-blue-700 flex items-center gap-1" title="미제출자 명단 텍스트 클립보드 복사">
+              <span>📋</span> <span class="hidden sm:inline">미제출</span> 독촉 복사
+            </button>
+            <input id="prof-search-box" onkeyup="filterProfRows()" type="text" placeholder="학번/이름 검색..." class="pl-2.5 pr-2.5 py-1.5 text-xs font-mono rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600 w-28 sm:w-36">
+          </div>
+        </div>
+
+        <!-- 1) DESKTOP TABLE VIEW -->
+        <div class="desktop-table-container overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-neutral-50 font-mono text-[11px] text-neutral-500 uppercase ruler-border-b">
+              <tr>
+                <th class="py-2.5 px-4 font-semibold">학번 (ID)</th>
+                <th class="py-2.5 px-4 font-semibold">이름</th>
+                <th class="py-2.5 px-4 font-semibold">제출 상태</th>
+                <th class="py-2.5 px-4 font-semibold">파일명</th>
+                <th class="py-2.5 px-4 font-semibold">용량</th>
+                <th class="py-2.5 px-4 font-semibold">제출 시각</th>
+                <th class="py-2.5 px-4 font-semibold">성적 평가</th>
+                <th class="py-2.5 px-4 font-semibold text-right">작업</th>
+              </tr>
+            </thead>
+            <tbody id="prof-tbody" class="divide-y divide-neutral-100 font-mono text-neutral-700">
+              <!-- Rendered dynamically -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 2) MOBILE RESPONSIVE CARD VIEW (For Smartphones) -->
+        <div class="mobile-cards-container p-3 space-y-3 bg-neutral-50/50">
+          <div id="prof-mobile-card-list" class="space-y-2.5">
+            <!-- Rendered dynamically for mobile -->
+          </div>
+        </div>
+
+        <!-- Footer Hint & Count -->
+        <div class="p-2.5 bg-neutral-50 ruler-border-t font-mono text-[11px] text-neutral-400 flex flex-col sm:flex-row items-center justify-between gap-1.5">
+          <span id="prof-footer-count">SHOWING 32 ENTRIES</span>
+          <span id="footer-grade-hint" class="text-neutral-500 text-center sm:text-right">
+            🔒 성적은 기본적으로 【비공개 상태】이며 학생에게 보이지 않습니다. 채점 완료 후 상단 【성적 공개】 버튼으로 공개할 수 있습니다.
+          </span>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+
+  <!-- ======================================================== -->
+  <!-- 4. DOCUMENT PREVIEW MODAL (Word / PDF / ZIP 미리보기) -->
+  <!-- ======================================================== -->
+  <div id="modal-preview" class="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-[2px] hidden flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white ruler-border rounded-lg max-w-3xl w-full flex flex-col max-h-[92vh] shadow-2xl animate-in fade-in zoom-in duration-100">
+      
+      <!-- Viewer Header -->
+      <div class="p-3.5 sm:p-4 ruler-border-b flex items-center justify-between bg-neutral-50">
+        <div class="flex items-center space-x-2.5 sm:space-x-3">
+          <span id="preview-file-type-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-blue-100 text-blue-800">
+            DOC
+          </span>
+          <div>
+            <div id="preview-file-title" class="font-mono text-xs font-bold text-neutral-900 truncate max-w-[200px] sm:max-w-md">
+              파일명.docx
+            </div>
+            <div id="preview-file-meta" class="font-mono text-[10px] sm:text-[11px] text-neutral-400">
+              학생 정보 로딩 중...
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-1.5 sm:space-x-2">
+          <a id="preview-download-link" href="#" class="px-2.5 py-1 text-xs font-mono rounded btn-secondary font-semibold">
+            다운로드
+          </a>
+          <button onclick="closePreviewModal()" class="px-2 py-1 text-xs font-mono text-neutral-400 hover:text-neutral-800">
+            ✕ ESC
+          </button>
+        </div>
+      </div>
+
+      <!-- Viewer Content Canvas -->
+      <div id="preview-canvas" class="p-4 sm:p-8 overflow-y-auto flex-1 bg-[#f8f9fa] space-y-4">
+        <!-- Rendered dynamically -->
+      </div>
+
+      <!-- Quick In-viewer Grading Bar (Only for Professor) -->
+      <div id="preview-grader-footer" class="p-3 ruler-border-t bg-white flex flex-col sm:flex-row items-center justify-between gap-2.5 font-mono text-xs">
+        <div class="flex items-center flex-wrap gap-2 w-full sm:w-auto">
+          <span class="text-neutral-500 font-semibold shrink-0">빠른 채점:</span>
+          <select id="modal-grade-select" class="px-2 py-1.5 rounded bg-neutral-100 border border-neutral-300 font-bold text-xs">
+            <option value="">-- 미채점 --</option>
+            <option value="A+">A+ (95-100 우수)</option>
+            <option value="A">A (90-94 양호)</option>
+            <option value="B+">B+ (85-89 보통)</option>
+            <option value="B">B (80-84 통과)</option>
+            <option value="C">C (70-79 미흡)</option>
+            <option value="재제출요청">재제출 요청</option>
+          </select>
+          <input id="modal-comment-input" type="text" placeholder="피드백 입력 (예: 서버 바인딩 정상)" class="flex-1 sm:w-64 px-2.5 py-1.5 rounded bg-neutral-50 border border-neutral-300 text-xs">
+        </div>
+
+        <button onclick="saveModalGrading()" class="w-full sm:w-auto px-4 py-1.5 rounded btn-cobalt font-medium text-xs font-mono shadow-sm">
+          채점 저장
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ======================================================== -->
+  <!-- 5. SUBMIT GRADES MODAL (채점 저장 · 비밀번호 확인) -->
+  <!-- ======================================================== -->
+  <div id="modal-submit-grade" class="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-[2px] hidden flex items-center justify-center p-4">
+    <div class="bg-white ruler-border rounded-lg max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in duration-100">
+      
+      <div class="space-y-1 border-l-2 border-neutral-900 pl-3">
+        <div class="font-mono text-[11px] font-semibold text-neutral-500 tracking-wider uppercase">
+          SYS://SAVE_GRADES · 채점 저장 비밀번호 확인
+        </div>
+        <h3 class="font-display text-base font-bold text-neutral-900">
+          평가된 채점 내역을 저장하시겠습니까?
+        </h3>
+      </div>
+
+      <div class="p-3.5 bg-neutral-50 border border-neutral-200 rounded text-xs space-y-1.5 text-neutral-800">
+        <div class="font-bold flex items-center gap-1.5 text-neutral-900">
+          <span>💾</span> 채점 데이터베이스 저장 안내
+        </div>
+        <p class="text-[11px] leading-relaxed text-neutral-600">
+          현재 입력된 학생들의 성적 등급과 피드백을 시스템 데이터베이스에 정식 저장합니다. <strong>현재 상태가 [비공개]인 경우, 저장하더라도 학생에게는 점수가 보이지 않습니다.</strong>
+        </p>
+      </div>
+
+      <div class="font-mono text-xs text-neutral-500 bg-neutral-50 p-2.5 rounded ruler-border flex justify-between">
+        <span>채점 완료: <strong class="text-emerald-700 font-bold" id="submit-confirm-graded">0</strong> 명</span>
+        <span>미채점: <strong class="text-neutral-500 font-bold" id="submit-confirm-ungraded">28</strong> 명</span>
+      </div>
+
+      <form onsubmit="handleSubmitGradesForm(event)" class="space-y-3.5">
+        <div>
+          <label class="block font-mono text-[11px] font-semibold text-neutral-600 uppercase mb-1">
+            교수 관리자 비밀번호 (PROFESSOR_PASSWORD)
+          </label>
+          <input id="submit-grade-pwd" type="password" required placeholder="비밀번호 입력 (테스트: admin123)" class="w-full px-3 py-2 text-xs font-mono rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600">
+          <div id="submit-grade-error" class="hidden font-mono text-[11px] text-red-600 mt-1 flex items-center gap-1">
+            <span>✕</span> 비밀번호가 올바르지 않습니다.
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end space-x-2 pt-2 border-t border-neutral-100 font-mono text-xs">
+          <button type="button" onclick="closeSubmitGradesModal()" class="px-3 py-1.5 rounded btn-secondary">
+            취소
+          </button>
+          <button type="submit" class="px-4 py-1.5 rounded bg-neutral-900 text-white hover:bg-neutral-800 font-semibold flex items-center gap-1 shadow-sm">
+            <span>💾</span> 채점 저장 확인
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ======================================================== -->
+  <!-- 6. PUBLISH GRADES MODAL (성적 공개 방지 팝업 · 비밀번호 확인) -->
+  <!-- ======================================================== -->
+  <div id="modal-publish-grade" class="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-[2px] hidden flex items-center justify-center p-4">
+    <div class="bg-white ruler-border rounded-lg max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in duration-100">
+      
+      <div class="space-y-1 border-l-2 border-blue-700 pl-3">
+        <div class="font-mono text-[11px] font-semibold text-blue-700 tracking-wider uppercase">
+          SYS://PUBLISH_GRADES · 성적 전원 공개 오작동 방지
+        </div>
+        <h3 class="font-display text-base font-bold text-neutral-900">
+          전체 학생에게 성적을 공개하시겠습니까?
+        </h3>
+      </div>
+
+      <div class="p-3.5 bg-blue-50/70 border border-blue-200 rounded text-xs space-y-1.5 text-neutral-800">
+        <div class="font-bold flex items-center gap-1.5 text-blue-900">
+          <span>📢</span> 전원 공개 방송 알림
+        </div>
+        <p class="text-[11px] leading-relaxed text-neutral-600">
+          확인 시, <strong>모든 수강생이 자신의 로그인 화면에서 채점된 성적과 피드백을 실시간으로 열람</strong>할 수 있게 됩니다. 오작동 방지를 위해 교수 비밀번호를 입력해주세요.
+        </p>
+      </div>
+
+      <form onsubmit="handlePublishGradesForm(event)" class="space-y-3.5">
+        <div>
+          <label class="block font-mono text-[11px] font-semibold text-neutral-600 uppercase mb-1">
+            교수 관리자 비밀번호 (PROFESSOR_PASSWORD)
+          </label>
+          <input id="publish-grade-pwd" type="password" required placeholder="비밀번호 입력 (테스트: admin123)" class="w-full px-3 py-2 text-xs font-mono rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600">
+          <div id="publish-grade-error" class="hidden font-mono text-[11px] text-red-600 mt-1 flex items-center gap-1">
+            <span>✕</span> 비밀번호가 올바르지 않아 공개할 수 없습니다.
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end space-x-2 pt-2 border-t border-neutral-100 font-mono text-xs">
+          <button type="button" onclick="closePublishGradesModal()" class="px-3 py-1.5 rounded btn-secondary">
+            취소
+          </button>
+          <button type="submit" class="px-4 py-1.5 rounded btn-cobalt font-semibold flex items-center gap-1 shadow-sm">
+            <span>📢</span> 전원 성적 공개 확인
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- 7. NEW ASSIGNMENT CREATION MODAL (새 과제 출제 모달) -->
+  <div id="modal-new-assignment" class="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-[2px] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-2xl ruler-border w-full max-w-lg p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+        <div class="flex items-center space-x-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+          <h3 class="font-mono font-bold text-sm text-neutral-900">➕ 신규 과제 등록 및 출제</h3>
+        </div>
+        <button type="button" onclick="closeNewAssignmentModal()" class="text-neutral-400 hover:text-neutral-800 text-lg leading-none">
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="handleNewAssignmentForm(event)" class="space-y-3 font-mono text-xs">
+        <div>
+          <label class="block font-semibold text-neutral-700 mb-1">
+            과제 제목 <span class="text-red-600">*</span>
+          </label>
+          <input id="new-hw-title" type="text" required placeholder="예: 실습 4: 실시간 웹 챗봇 및 비동기 소켓 통신" class="w-full px-3 py-2 text-xs rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600 font-sans">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-neutral-700 mb-1">교과목명</label>
+            <input id="new-hw-course" type="text" value="소프트웨어 실무 프로젝트" class="w-full px-3 py-2 text-xs rounded bg-neutral-50 border border-neutral-300 focus:outline-none focus:border-blue-600 font-sans">
+          </div>
+          <div>
+            <label class="block font-semibold text-neutral-700 mb-1">
+              마감 기한 <span class="text-red-600">*</span>
+            </label>
+            <input id="new-hw-deadline" type="datetime-local" required class="w-full px-3 py-2 text-xs rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600 font-mono text-neutral-800 cursor-pointer">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-neutral-700 mb-1">과제 설명 / 핵심 목표</label>
+          <textarea id="new-hw-desc" rows="3" placeholder="과제의 주요 요구사항 및 실습 내용을 작성하세요..." class="w-full px-3 py-2 text-xs rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600 font-sans"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-neutral-700 mb-1">제출 파일 요구사항 / 허용 형식</label>
+          <input id="new-hw-req" type="text" value="ZIP 압축 소스코드 폴더, PDF/DOCX 보고서 (최대 50MB)" class="w-full px-3 py-2 text-xs rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600 font-sans">
+        </div>
+
+        <div id="new-hw-error" class="hidden text-[11px] text-red-600 flex items-center gap-1">
+          <span>✕</span> <span id="new-hw-error-msg">입력 정보를 확인해주세요.</span>
+        </div>
+
+        <div class="flex items-center justify-end space-x-2 pt-3 border-t border-neutral-100">
+          <button type="button" onclick="closeNewAssignmentModal()" class="px-3 py-1.5 rounded btn-secondary">
+            취소
+          </button>
+          <button type="submit" id="btn-submit-new-hw" class="px-4 py-1.5 rounded btn-cobalt font-semibold flex items-center gap-1.5 shadow-sm">
+            <span>🚀</span> <span>과제 출제 및 배포</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- 8. EDIT ASSIGNMENT MODAL (과제 정보 수정 모달) -->
+  <div id="modal-edit-assignment" class="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-[2px] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-2xl ruler-border w-full max-w-lg p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+        <div class="flex items-center space-x-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+          <h3 class="font-mono font-bold text-sm text-neutral-900">✏️ 과제 정보 및 마감기한 수정</h3>
+        </div>
+        <button type="button" onclick="closeEditAssignmentModal()" class="text-neutral-400 hover:text-neutral-800 text-lg leading-none">
+          ✕
+        </button>
+      </div>
+
+      <form onsubmit="handleEditAssignmentForm(event)" class="space-y-3 font-mono text-xs">
+        <div>
+          <label class="block font-semibold text-neutral-700 mb-1">
+            과제 제목 <span class="text-red-600">*</span>
+          </label>
+          <input id="edit-hw-title" type="text" required class="w-full px-3 py-2 text-xs rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600 font-sans">
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-neutral-700 mb-1">교과목명</label>
+            <input id="edit-hw-course" type="text" class="w-full px-3 py-2 text-xs rounded bg-neutral-50 border border-neutral-300 focus:outline-none focus:border-blue-600 font-sans">
+          </div>
+          <div>
+            <label class="block font-semibold text-neutral-700 mb-1">
+              마감 기한 (시간 연장) <span class="text-red-600">*</span>
+            </label>
+            <input id="edit-hw-deadline" type="datetime-local" required class="w-full px-3 py-2 text-xs rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600 font-mono text-neutral-800 cursor-pointer">
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-neutral-700 mb-1">과제 설명 / 핵심 목표</label>
+          <textarea id="edit-hw-desc" rows="3" class="w-full px-3 py-2 text-xs rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600 font-sans"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-neutral-700 mb-1">제출 파일 요구사항 / 허용 형식</label>
+          <input id="edit-hw-req" type="text" class="w-full px-3 py-2 text-xs rounded bg-white border border-neutral-300 focus:outline-none focus:border-blue-600 font-sans">
+        </div>
+
+        <div id="edit-hw-error" class="hidden text-[11px] text-red-600 flex items-center gap-1">
+          <span>✕</span> <span id="edit-hw-error-msg">수정 정보를 확인해주세요.</span>
+        </div>
+
+        <div class="flex items-center justify-end space-x-2 pt-3 border-t border-neutral-100">
+          <button type="button" onclick="closeEditAssignmentModal()" class="px-3 py-1.5 rounded btn-secondary">
+            취소
+          </button>
+          <button type="submit" id="btn-submit-edit-hw" class="px-4 py-1.5 rounded btn-cobalt font-semibold flex items-center gap-1.5 shadow-sm">
+            <span>💾</span> <span>수정사항 저장</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- 9. DELETE ASSIGNMENT MODAL (과제 삭제 · 교수 비밀번호 확인) -->
+  <div id="modal-delete-assignment" class="fixed inset-0 z-50 bg-neutral-900/60 backdrop-blur-[2px] hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-lg shadow-2xl ruler-border w-full max-w-md p-5 sm:p-6 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+      <div class="flex items-center space-x-2.5 pb-3 border-b border-neutral-200">
+        <span class="w-3 h-3 rounded-full bg-red-600"></span>
+        <h3 class="font-mono font-bold text-sm text-neutral-900">🗑️ 과제 삭제 확인</h3>
+      </div>
+
+      <div class="p-3.5 rounded bg-red-50/70 border border-red-200 space-y-2">
+        <p class="text-xs text-red-900 font-medium leading-relaxed">
+          정말로 <strong id="delete-hw-title-text" class="underline text-red-950">과제</strong>을(를) 영구 삭제하시겠습니까?
+        </p>
+        <p class="text-[11px] leading-relaxed text-red-700">
+          ⚠️ 삭제 시 해당 과제에 등록된 <strong>모든 학생 제출 파일, 채점 내역, 업로드 데이터가 완전히 영구 삭제</strong>됩니다. 이 작업은 되돌릴 수 없습니다.
+        </p>
+      </div>
+
+      <form onsubmit="handleDeleteAssignmentForm(event)" class="space-y-3.5 font-mono text-xs">
+        <div>
+          <label class="block font-semibold text-neutral-700 mb-1">
+            교수 관리자 비밀번호 확인 (PROFESSOR_PASSWORD) <span class="text-red-600">*</span>
+          </label>
+          <input id="delete-hw-pwd" type="password" required placeholder="비밀번호 입력 (테스트: admin123)" class="w-full px-3 py-2 text-xs rounded bg-white border border-neutral-300 focus:outline-none focus:border-red-600">
+          <div id="delete-hw-error" class="hidden text-[11px] text-red-600 mt-1.5 flex items-center gap-1">
+            <span>✕</span> 교수 관리자 비밀번호가 일치하지 않습니다.
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end space-x-2 pt-2 border-t border-neutral-100">
+          <button type="button" onclick="closeDeleteAssignmentModal()" class="px-3 py-1.5 rounded btn-secondary">
+            취소
+          </button>
+          <button type="submit" id="btn-confirm-delete-hw" class="px-4 py-1.5 rounded bg-red-600 hover:bg-red-700 text-white font-semibold flex items-center gap-1.5 shadow-sm active:scale-95 transition-all">
+            <span>🗑️</span> <span>과제 영구 삭제</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- Toast Notification -->
+  <div id="toast-bar" class="fixed bottom-4 right-4 z-50 transform translate-y-12 opacity-0 transition-all duration-200 pointer-events-none px-3.5 py-2 rounded bg-neutral-900 text-white font-mono text-xs flex items-center gap-2 shadow-lg">
+    <span id="toast-tag" class="text-blue-400 font-bold">INFO</span>
+    <span id="toast-text">Success</span>
+  </div>
+
+
+  <!-- ======================================================== -->
+  <!-- JAVASCRIPT APP ENGINE (Real Backend API Connected) -->
+  <!-- ======================================================== -->
+  <script>
+    let currentSession = { isAuth: false, role: null, user: null };
+    let assignments = [];
+    let selectedHwId = "hw1";
+    let profTableFilter = "all"; // 'all' | 'submitted' | 'missing'
+    let currentRoster = [];
+    let isGradePublished = false;
+    let currentlyInspectingSub = null;
+    let stagedUploadFile = null;
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // ----------------------------------------------------
+    // INITIALIZATION & SESSION CHECK
+    // ----------------------------------------------------
+    window.addEventListener("DOMContentLoaded", async () => {
+      setupDropzone();
+      try {
+        const res = await fetch("/api/session");
+        const data = await res.json();
+        
+        if (data.lan_ip) {
+          const urlStr = `http://${data.lan_ip}:5000`;
+          const lanEl = document.getElementById("lan-display-url");
+          if (lanEl) lanEl.innerText = urlStr;
+          const stuLan = document.getElementById("stu-lan-badge");
+          if (stuLan) stuLan.innerText = `LAN: ${data.lan_ip}:5000`;
+        }
+
+        isGradePublished = data.is_grade_published;
+
+        if (data.is_auth && data.user) {
+          currentSession = { isAuth: true, role: data.user.role, user: data.user };
+          if (data.user.role === "professor") {
+            enterProfView();
+          } else {
+            enterStudentView();
+          }
+        } else {
+          showLoginView();
+        }
+      } catch (err) {
+        console.error("Session check failed, staying on login", err);
+      }
+    });
+
+    function showLoginView() {
+      document.getElementById("view-login").classList.remove("hidden");
+      document.getElementById("view-student").classList.add("hidden");
+      document.getElementById("view-prof").classList.add("hidden");
+    }
+
+    // ----------------------------------------------------
+    // AUTHENTICATION LOGIC
+    // ----------------------------------------------------
+    let authRoleTab = "student";
+
+    function switchAuthRole(role) {
+      authRoleTab = role;
+      const tabStu = document.getElementById("auth-tab-stu");
+      const tabProf = document.getElementById("auth-tab-prof");
+      const labelId = document.getElementById("auth-label-id");
+      const inputId = document.getElementById("auth-input-id");
+      const errMsg = document.getElementById("auth-error-msg");
+      if (errMsg) errMsg.classList.add("hidden");
+
+      if (role === "student") {
+        tabStu.className = "py-2 rounded font-semibold transition-all bg-white text-neutral-900 shadow-sm";
+        tabProf.className = "py-2 rounded font-semibold transition-all text-neutral-500 hover:text-neutral-800";
+        labelId.innerText = "학번 / STUDENT ID";
+        inputId.placeholder = "예: 20261001";
+      } else {
+        tabProf.className = "py-2 rounded font-semibold transition-all bg-white text-neutral-900 shadow-sm";
+        tabStu.className = "py-2 rounded font-semibold transition-all text-neutral-500 hover:text-neutral-800";
+        labelId.innerText = "교수 아이디 / INSTRUCTOR ID";
+        inputId.placeholder = "예: professor";
+      }
+    }
+
+    function fillAuthSample(role) {
+      switchAuthRole(role);
+      if (role === "student") {
+        document.getElementById("auth-input-id").value = "20261001";
+        document.getElementById("auth-input-pwd").value = "123456";
+      } else {
+        document.getElementById("auth-input-id").value = "professor";
+        document.getElementById("auth-input-pwd").value = "admin123";
+      }
+      triggerToast("테스트 계정 정보가 입력되었습니다.", "AUTH");
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const id = document.getElementById("auth-input-id").value.trim();
+      const pwd = document.getElementById("auth-input-pwd").value.trim();
+      const btn = document.getElementById("btn-login-submit");
+      const errBox = document.getElementById("auth-error-msg");
+      const errText = document.getElementById("auth-error-text");
+
+      if (!id || !pwd) return;
+
+      btn.disabled = true;
+      btn.innerText = "로그인 인증 중...";
+
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role: authRoleTab, id, password: pwd })
+        });
+        const data = await res.json();
+
+        if (res.ok && data.success) {
+          currentSession = { isAuth: true, role: data.user.role, user: data.user };
+          triggerToast(`${data.user.name}님 환영합니다.`, "로그인 성공");
+          if (data.user.role === "professor") {
+            enterProfView();
+          } else {
+            enterStudentView();
+          }
+        } else {
+          errBox.classList.remove("hidden");
+          errText.innerText = data.message || "아이디 또는 비밀번호가 올바르지 않습니다.";
+        }
+      } catch (err) {
+        errBox.classList.remove("hidden");
+        errText.innerText = "서버 연결에 실패했습니다.";
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "로그인 및 접속 →";
+      }
+    }
+
+    async function logoutSession() {
+      try {
+        await fetch("/api/auth/logout", { method: "POST" });
+      } catch (e) {}
+      currentSession = { isAuth: false, role: null, user: null };
+      showLoginView();
+      triggerToast("로그아웃되었습니다.", "INFO");
+    }
+
+    // ----------------------------------------------------
+    // STUDENT VIEW LOGIC
+    // ----------------------------------------------------
+    async function enterStudentView() {
+      document.getElementById("view-login").classList.add("hidden");
+      document.getElementById("view-prof").classList.add("hidden");
+      document.getElementById("view-student").classList.remove("hidden");
+
+      document.getElementById("hdr-stu-name").innerText = currentSession.user.name;
+      document.getElementById("hdr-stu-id").innerText = `(${currentSession.user.id})`;
+
+      await loadAssignments();
+      await loadStudentWorkbench(selectedHwId);
+    }
+
+    async function loadAssignments() {
+      try {
+        const res = await fetch("/api/assignments");
+        const data = await res.json();
+        assignments = data.assignments || [];
+        isGradePublished = data.is_grade_published;
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function loadStudentWorkbench(hwId) {
+      selectedHwId = hwId;
+      const hw = assignments.find(a => a.id === hwId) || assignments[0];
+      if (!hw) return;
+
+      document.getElementById("spec-course").innerText = hw.course || "소프트웨어 실무 프로젝트";
+      document.getElementById("spec-title").innerText = hw.title;
+      document.getElementById("spec-deadline").innerText = hw.deadline;
+
+      const descEl = document.getElementById("spec-desc");
+      if (hw.description && hw.description.trim()) {
+        descEl.innerText = hw.description;
+        descEl.className = "text-xs text-neutral-600 leading-relaxed";
+      } else {
+        descEl.innerText = "등록된 과제 상세 설명이 없습니다.";
+        descEl.className = "text-xs text-neutral-400 italic leading-relaxed";
+      }
+
+      const reqContainer = document.getElementById("spec-req-container");
+      const reqList = document.getElementById("spec-req-list");
+      if (hw.requirements && hw.requirements.trim()) {
+        reqContainer.classList.remove("hidden");
+        const rawLines = hw.requirements.split("\n").map(l => l.trim()).filter(l => l.length > 0);
+        reqList.innerHTML = rawLines.map((l, idx) => {
+          let lineText = l;
+          if (!lineText.startsWith("[")) {
+            lineText = `[0${idx+1}] ${lineText}`;
+          }
+          return `<div>${escapeHtml(lineText)}</div>`;
+        }).join("");
+      } else {
+        reqContainer.classList.add("hidden");
+      }
+
+      // Fetch student's own submission
+      try {
+        const res = await fetch(`/api/submissions/${hwId}`);
+        const data = await res.json();
+        isGradePublished = data.is_grade_published;
+
+        // Keep current assignment's is_submitted updated
+        hw.is_submitted = !!data.my_submission;
+
+        renderStudentLedger(hwId);
+        renderStudentSubmissionBox(data.my_submission);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderStudentLedger(activeHwId) {
+      const pendingContainer = document.getElementById("stu-pending-list");
+      const completedContainer = document.getElementById("stu-completed-list");
+      pendingContainer.innerHTML = "";
+      completedContainer.innerHTML = "";
+
+      let pendingCount = 0;
+      let completedCount = 0;
+
+      assignments.forEach(hw => {
+        const isSelected = (hw.id === activeHwId);
+        const isSubmitted = !!hw.is_submitted;
+
+        const card = document.createElement("div");
+        card.onclick = () => loadStudentWorkbench(hw.id);
+
+        if (isSubmitted) {
+          completedCount++;
+          card.className = `p-3 rounded ruler-border cursor-pointer transition-colors ${
+            isSelected ? "bg-neutral-900 text-white border-neutral-900 shadow-sm" : "bg-white text-neutral-800 hover:bg-neutral-50"
+          }`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between font-mono text-[10px] mb-1 ${isSelected ? "text-neutral-300" : "text-neutral-500"}">
+              <span>${escapeHtml(hw.course)}</span>
+              <span class="${isSelected ? "text-emerald-400" : "text-emerald-600"} font-bold">✓ 제출 완료</span>
+            </div>
+            <div class="text-xs font-bold truncate">${escapeHtml(hw.title)}</div>
+          `;
+          completedContainer.appendChild(card);
+        } else {
+          pendingCount++;
+          card.className = `p-3 rounded ruler-border cursor-pointer transition-colors ${
+            isSelected ? "bg-neutral-900 text-white border-neutral-900 shadow-sm" : "bg-amber-50/50 border-amber-200 text-neutral-800 hover:bg-amber-50"
+          }`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between font-mono text-[10px] mb-1">
+              <span class="${isSelected ? "text-neutral-300" : "text-neutral-500"}">${escapeHtml(hw.course)}</span>
+              <span class="font-bold ${isSelected ? "text-amber-400" : "text-amber-700"} font-mono">마감: ${escapeHtml((hw.deadline || "").split(" ")[0])}</span>
+            </div>
+            <div class="text-xs font-bold truncate">${escapeHtml(hw.title)}</div>
+          `;
+          pendingContainer.appendChild(card);
+        }
+      });
+
+      document.getElementById("badge-pending-count").innerText = pendingCount;
+      document.getElementById("badge-completed-count").innerText = completedCount;
+    }
+
+    function renderStudentSubmissionBox(sub) {
+      const pill = document.getElementById("self-status-pill");
+      const filenameEl = document.getElementById("self-display-filename");
+      const sizeEl = document.getElementById("self-display-size");
+      const timeEl = document.getElementById("self-display-time");
+      const actionBtns = document.getElementById("self-action-btns");
+      const gradeBanner = document.getElementById("self-grade-banner");
+      const previewBtn = document.getElementById("btn-self-preview");
+      const downloadBtn = document.getElementById("btn-self-download");
+
+      if (sub) {
+        pill.className = "font-mono text-[10px] px-2 py-0.5 rounded font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200";
+        pill.innerText = "STATUS: SUBMITTED [제출 완료]";
+        const commentBox = document.getElementById("self-display-comment-box");
+        const commentText = document.getElementById("self-display-comment-text");
+        if (sub.comment && sub.comment.trim()) {
+          commentBox.classList.remove("hidden");
+          commentText.innerText = sub.comment;
+        } else {
+          commentBox.classList.add("hidden");
+        }
+
+        let displayName = sub.filename;
+        if (displayName && (displayName.includes("_text_submission.txt") || displayName.includes("_제출내용.txt"))) {
+          displayName = "📝 텍스트/링크 본문 과제 제출 완료";
+        }
+        filenameEl.innerText = displayName;
+        sizeEl.innerText = sub.file_size;
+        timeEl.innerText = sub.submitted_at;
+        actionBtns.classList.remove("hidden");
+
+        previewBtn.onclick = () => openPreviewModal(sub.id);
+        downloadBtn.href = `/api/download/${sub.id}`;
+
+        if (isGradePublished) {
+          if (sub.grade) {
+            gradeBanner.innerHTML = `
+              <div class="flex items-center flex-wrap gap-2">
+                <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold font-mono">최종 평가: ${sub.grade}</span>
+                <span class="text-neutral-700 font-sans">교수 피드백: ${sub.comment || '실습 기준 달성 통과'}</span>
+              </div>
+            `;
+          } else {
+            gradeBanner.innerHTML = `<span class="text-neutral-500">⏳ 교수 채점 진행 중 (아직 등급이 산정되지 않았습니다)</span>`;
+          }
+        } else {
+          gradeBanner.innerHTML = `
+            <div class="text-neutral-500 flex items-center gap-1.5">
+              <span>🔒</span> <span>교수 채점 진행 중 · <strong>성적 비공개 보호</strong> (교수 채점 확정 후 일괄 공개됩니다)</span>
+            </div>
+          `;
+        }
+      } else {
+        pill.className = "font-mono text-[10px] px-2 py-0.5 rounded font-semibold bg-amber-100 text-amber-800 border border-amber-300";
+        pill.innerText = "STATUS: PENDING [미제출]";
+        filenameEl.innerText = "아직 제출된 과제 파일이 없습니다";
+        sizeEl.innerText = "--";
+        timeEl.innerText = "상단에서 내용을 작성하거나 파일을 첨부해 제출 확정을 누르세요";
+        actionBtns.classList.add("hidden");
+        const commentBox = document.getElementById("self-display-comment-box");
+        if (commentBox) commentBox.classList.add("hidden");
+        gradeBanner.innerHTML = `<span class="text-neutral-400">과제를 제출하면 채점 상태가 표시됩니다.</span>`;
+      }
+    }
+
+    function onFileChosen(e) {
+      const f = e.target.files && e.target.files[0];
+      if (f) applyChosenFile(f);
+    }
+
+    function applyChosenFile(f) {
+      stagedUploadFile = f;
+      const idle = document.getElementById("dropzone-idle-content");
+      const sel = document.getElementById("dropzone-selected-content");
+      if (idle) idle.classList.add("hidden");
+      if (sel) sel.classList.remove("hidden");
+      const nameEl = document.getElementById("selected-file-name");
+      const sizeEl = document.getElementById("selected-file-size");
+      if (nameEl) nameEl.innerText = f.name;
+      if (sizeEl) {
+        const sizeStr = f.size < 1024 * 1024 ? `${(f.size / 1024).toFixed(1)} KB` : `${(f.size / (1024 * 1024)).toFixed(2)} MB`;
+        sizeEl.innerText = `첨부파일 선택됨 · ${sizeStr}`;
+      }
+      triggerToast(`파일 첨부됨: ${f.name}`, "FILE");
+    }
+
+    function clearChosenFile() {
+      stagedUploadFile = null;
+      const fileInput = document.getElementById("file-native-input");
+      if (fileInput) fileInput.value = "";
+      const idle = document.getElementById("dropzone-idle-content");
+      const sel = document.getElementById("dropzone-selected-content");
+      if (idle) idle.classList.remove("hidden");
+      if (sel) sel.classList.add("hidden");
+      triggerToast("첨부파일이 제거되었습니다.", "FILE");
+    }
+
+    function setupDropzone() {
+      const dz = document.getElementById("drop-zone");
+      if (!dz) return;
+      ['dragenter', 'dragover'].forEach(name => {
+        dz.addEventListener(name, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dz.classList.add("border-blue-600", "bg-blue-50/50");
+        }, false);
+      });
+      ['dragleave', 'drop'].forEach(name => {
+        dz.addEventListener(name, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dz.classList.remove("border-blue-600", "bg-blue-50/50");
+        }, false);
+      });
+      dz.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files && files.length > 0) {
+          applyChosenFile(files[0]);
+        }
+      }, false);
+    }
+
+    async function commitStudentSubmission() {
+      const fileInput = document.getElementById("file-native-input");
+      const file = stagedUploadFile || (fileInput.files && fileInput.files[0]);
+      const comment = document.getElementById("input-sub-remark").value.trim();
+
+      if (!file && !comment) {
+        alert("과제 본문/링크를 작성하시거나 첨부파일을 선택해주세요.\n(본문 텍스트 또는 파일 중 하나만 있어도 즉시 제출이 가능합니다)");
+        return;
+      }
+
+      const btn = document.getElementById("btn-commit-sub");
+      btn.innerText = "과제 제출 등록 중...";
+      btn.disabled = true;
+
+      const formData = new FormData();
+      formData.append("hw_id", selectedHwId);
+      if (file) {
+        formData.append("attachment", file);
+      }
+      formData.append("comment", comment);
+
+      try {
+        const res = await fetch("/api/student/submit", {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          triggerToast("과제가 성공적으로 제출되었습니다!", "성공");
+          clearChosenFile();
+          const hw = assignments.find(a => a.id === selectedHwId);
+          if (hw) hw.is_submitted = true;
+          await loadStudentWorkbench(selectedHwId);
+        } else {
+          alert(data.message || "제출 실패");
+        }
+      } catch (e) {
+        alert("업로드 통신 중 오류가 발생했습니다.");
+      } finally {
+        btn.innerText = "과제 제출 확정 (COMMIT) →";
+        btn.disabled = false;
+      }
+    }
+
+    // ----------------------------------------------------
+    // PROFESSOR CONSOLE LOGIC
+    // ----------------------------------------------------
+    async function enterProfView() {
+      document.getElementById("view-login").classList.add("hidden");
+      document.getElementById("view-student").classList.add("hidden");
+      document.getElementById("view-prof").classList.remove("hidden");
+
+      await loadAssignments();
+      renderProfAssignmentDropdown();
+      await loadProfRoster(selectedHwId);
+      updatePublishStatusUI();
+    }
+
+    function renderProfAssignmentDropdown(targetHwId) {
+      const dd = document.getElementById("prof-assignment-dropdown");
+      if (!dd) return;
+      const activeId = targetHwId || selectedHwId;
+      dd.innerHTML = assignments.map(a => {
+        const isSel = (a.id === activeId);
+        return `<option value="${a.id}" ${isSel ? 'selected="selected"' : ''}>${a.title}</option>`;
+      }).join("");
+      selectedHwId = activeId;
+      dd.value = activeId;
+    }
+
+    async function onProfSwitchAssignment(hwId) {
+      selectedHwId = hwId;
+      await loadProfRoster(hwId);
+    }
+
+    async function loadProfRoster(hwId) {
+      try {
+        const res = await fetch(`/api/submissions/${hwId}`);
+        const data = await res.json();
+        isGradePublished = data.is_grade_published;
+        currentRoster = data.roster || [];
+        updateProfMetrics();
+        renderProfTable();
+        renderProfMobileCards();
+        updatePublishStatusUI();
+      } catch (e) {
+        console.error("Failed to load roster", e);
+      }
+    }
+
+    function updateProfMetrics() {
+      const total = currentRoster.length;
+      const submitted = currentRoster.filter(r => r.is_submitted).length;
+      const graded = currentRoster.filter(r => r.is_submitted && r.grade && r.grade.trim() !== "").length;
+      const ungraded = submitted - graded;
+      const missing = total - submitted;
+
+      document.getElementById("metric-prof-enrolled").innerText = total;
+      document.getElementById("metric-prof-submitted").innerText = submitted;
+      document.getElementById("metric-prof-graded").innerText = graded;
+      document.getElementById("metric-prof-ungraded").innerText = ungraded;
+      document.getElementById("metric-prof-missing").innerText = missing;
+
+      document.getElementById("tab-filter-all").innerText = `전체 학생 (${total})`;
+      document.getElementById("tab-filter-sub").innerText = `제출 완료 (${submitted})`;
+      document.getElementById("tab-filter-mis").innerText = `⚠️ 미제출 명단 (${missing})`;
+    }
+
+    function setProfTableTab(tab) {
+      profTableFilter = tab;
+      const tabAll = document.getElementById("tab-filter-all");
+      const tabSub = document.getElementById("tab-filter-sub");
+      const tabMis = document.getElementById("tab-filter-mis");
+
+      tabAll.className = "px-2.5 py-1.5 rounded font-semibold transition-all text-neutral-500 hover:text-neutral-800 shrink-0";
+      tabSub.className = "px-2.5 py-1.5 rounded font-semibold transition-all text-neutral-500 hover:text-neutral-800 shrink-0";
+      tabMis.className = "px-2.5 py-1.5 rounded font-semibold transition-all text-amber-700 hover:text-amber-900 bg-amber-50/60 border border-amber-200 shrink-0";
+
+      if (tab === "all") {
+        tabAll.className = "px-2.5 py-1.5 rounded font-semibold transition-all bg-white ruler-border text-neutral-900 shadow-sm shrink-0";
+      } else if (tab === "submitted") {
+        tabSub.className = "px-2.5 py-1.5 rounded font-semibold transition-all bg-white ruler-border text-neutral-900 shadow-sm shrink-0";
+      } else if (tab === "missing") {
+        tabMis.className = "px-2.5 py-1.5 rounded font-semibold transition-all bg-amber-600 text-white shadow-sm shrink-0";
+      }
+
+      renderProfTable();
+      renderProfMobileCards();
+    }
+
+    function getFilteredRoster() {
+      const query = document.getElementById("prof-search-box").value.trim().toLowerCase();
+      return currentRoster.filter(item => {
+        if (profTableFilter === "submitted" && !item.is_submitted) return false;
+        if (profTableFilter === "missing" && item.is_submitted) return false;
+        if (query) {
+          const match = item.student_id.toLowerCase().includes(query) || item.name.toLowerCase().includes(query);
+          if (!match) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderProfTable() {
+      const tbody = document.getElementById("prof-tbody");
+      tbody.innerHTML = "";
+
+      const list = getFilteredRoster();
+      document.getElementById("prof-footer-count").innerText = `SHOWING ${list.length} ENTRIES`;
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-6 text-center text-neutral-400 font-mono">해당 조건의 학생 명단이 없습니다.</td></tr>`;
+        return;
+      }
+
+      list.forEach(item => {
+        const tr = document.createElement("tr");
+        tr.className = item.is_submitted ? "hover:bg-neutral-50 transition-colors" : "bg-amber-50/20 hover:bg-amber-50/40 transition-colors";
+
+        let filenameLabel = item.filename;
+        if (item.filename && (item.filename.includes("_text_submission.txt") || item.filename.includes("_제출내용.txt"))) {
+          filenameLabel = "📝 [본문/링크 제출]";
+        }
+
+        const filenameCol = item.is_submitted
+          ? `<div>
+              <span class="text-blue-700 font-semibold cursor-pointer hover:underline text-xs" onclick="openPreviewModal(${item.submission_id})">${escapeHtml(filenameLabel)}</span>
+              ${item.comment ? `<div class="text-[10px] text-neutral-500 font-sans truncate max-w-[220px]" title="${escapeHtml(item.comment)}">💬 ${escapeHtml(item.comment)}</div>` : ''}
+            </div>`
+          : `<span class="text-neutral-400 font-sans italic">--</span>`;
+
+        const isGraded = item.is_submitted && item.grade && item.grade.trim() !== "";
+        const gradeCol = item.is_submitted ? `
+          <select onchange="updateStudentGradeRow('${item.student_id}', this.value)" class="px-2 py-1 text-xs font-mono rounded ${isGraded ? 'bg-blue-50 text-blue-900 border-blue-400 font-bold' : 'bg-neutral-50 text-neutral-500 border-neutral-300'} border focus:outline-none focus:border-blue-600">
+            <option value="" ${!isGraded ? 'selected' : ''}>-- 미채점 --</option>
+            <option value="A+" ${item.grade === 'A+' ? 'selected' : ''}>A+ (95-100)</option>
+            <option value="A" ${item.grade === 'A' ? 'selected' : ''}>A (90-94)</option>
+            <option value="B+" ${item.grade === 'B+' ? 'selected' : ''}>B+ (85-89)</option>
+            <option value="B" ${item.grade === 'B' ? 'selected' : ''}>B (80-84)</option>
+            <option value="C" ${item.grade === 'C' ? 'selected' : ''}>C (70-79)</option>
+            <option value="재제출요청" ${item.grade === '재제출요청' ? 'selected' : ''}>재제출요청</option>
+          </select>
+        ` : `<span class="text-neutral-400 font-mono">--</span>`;
+
+        let actionCol = "";
+        if (item.is_submitted) {
+          actionCol = `
+            <div class="flex items-center justify-end gap-1.5">
+              <button onclick="openPreviewModal(${item.submission_id})" class="px-2 py-0.5 rounded btn-secondary text-blue-700 text-[11px] font-semibold">
+                👁️ 미리보기
+              </button>
+              <a href="/api/download/${item.submission_id}" class="px-2 py-0.5 rounded btn-secondary text-[11px] font-semibold inline-block">
+                ⬇️ 다운로드
+              </a>
+            </div>
+          `;
+        } else {
+          actionCol = `<span class="text-[11px] text-amber-600 font-sans">미제출 독촉</span>`;
+        }
+
+        tr.innerHTML = `
+          <td class="py-2.5 px-4 font-bold text-neutral-900">${item.student_id}</td>
+          <td class="py-2.5 px-4 font-sans text-neutral-800 font-medium">${item.name}</td>
+          <td class="py-2.5 px-4">${statusTag}</td>
+          <td class="py-2.5 px-4">${filenameCol}</td>
+          <td class="py-2.5 px-4 text-neutral-500">${item.file_size}</td>
+          <td class="py-2.5 px-4 text-neutral-500 tabular">${item.submitted_at}</td>
+          <td class="py-2.5 px-4">${gradeCol}</td>
+          <td class="py-2.5 px-4 text-right">${actionCol}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Mobile Phone Optimized Card Renderer
+    function renderProfMobileCards() {
+      const container = document.getElementById("prof-mobile-card-list");
+      container.innerHTML = "";
+
+      const list = getFilteredRoster();
+      if (list.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-neutral-400 text-xs font-mono bg-white rounded ruler-border">해당 조건의 학생 명단이 없습니다.</div>`;
+        return;
+      }
+
+      list.forEach(item => {
+        const card = document.createElement("div");
+        card.className = `p-3.5 rounded-lg ruler-border bg-white space-y-2.5 shadow-sm ${!item.is_submitted ? 'border-l-4 border-l-amber-500' : 'border-l-4 border-l-emerald-500'}`;
+
+        const isGraded = item.is_submitted && item.grade && item.grade.trim() !== "";
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="font-mono text-xs font-bold text-neutral-900">${item.student_id}</span>
+              <span class="text-xs font-semibold text-neutral-800">${item.name}</span>
+            </div>
+            ${item.is_submitted 
+              ? `<span class="px-1.5 py-0.2 rounded font-semibold text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200">제출완료</span>`
+              : `<span class="px-1.5 py-0.2 rounded font-semibold text-[10px] bg-amber-100 text-amber-800 border border-amber-300">미제출</span>`}
+          </div>
+
+          ${item.is_submitted ? `
+            <div class="text-[11px] font-mono text-neutral-600 bg-neutral-50 p-2 rounded ruler-border space-y-1">
+              <div class="font-semibold text-blue-700 truncate" onclick="openPreviewModal(${item.submission_id})">${item.filename}</div>
+              <div class="text-neutral-400 text-[10px] flex justify-between">
+                <span>용량: ${item.file_size}</span>
+                <span>시각: ${item.submitted_at.split(' ')[1] || item.submitted_at}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-neutral-100">
+              <select onchange="updateStudentGradeRow('${item.student_id}', this.value)" class="flex-1 py-1.5 px-2 text-xs font-mono rounded ${isGraded ? 'bg-blue-50 text-blue-900 border-blue-400 font-bold' : 'bg-neutral-50 text-neutral-600 border-neutral-300'} border">
+                <option value="" ${!isGraded ? 'selected' : ''}>-- 미채점 --</option>
+                <option value="A+" ${item.grade === 'A+' ? 'selected' : ''}>A+ (95-100)</option>
+                <option value="A" ${item.grade === 'A' ? 'selected' : ''}>A (90-94)</option>
+                <option value="B+" ${item.grade === 'B+' ? 'selected' : ''}>B+ (85-89)</option>
+                <option value="B" ${item.grade === 'B' ? 'selected' : ''}>B (80-84)</option>
+                <option value="C" ${item.grade === 'C' ? 'selected' : ''}>C (70-79)</option>
+                <option value="재제출요청" ${item.grade === '재제출요청' ? 'selected' : ''}>재제출</option>
+              </select>
+
+              <button onclick="openPreviewModal(${item.submission_id})" class="px-3 py-1.5 text-xs font-semibold rounded btn-secondary text-blue-700">
+                미리보기
+              </button>
+              <a href="/api/download/${item.submission_id}" class="px-3 py-1.5 text-xs font-semibold rounded btn-secondary inline-block">
+                다운로드
+              </a>
+            </div>
+          ` : `
+            <div class="text-[11px] text-amber-600 font-sans flex items-center justify-between pt-1">
+              <span>과제가 아직 제출되지 않았습니다.</span>
+              <button onclick="copySingleStudentNotice('${item.student_id}', '${item.name}')" class="text-xs text-blue-700 font-mono underline underline-offset-2">독촉 복사</button>
+            </div>
+          `}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function filterProfRows() {
+      renderProfTable();
+      renderProfMobileCards();
+    }
+
+    async function updateStudentGradeRow(studentId, newGrade) {
+      const item = currentRoster.find(r => r.student_id === studentId);
+      if (item) {
+        item.grade = newGrade;
+        updateProfMetrics();
+        // Send to backend
+        try {
+          await fetch("/api/professor/grade", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              hw_id: selectedHwId,
+              student_id: studentId,
+              grade: newGrade,
+              comment: item.comment || ""
+            })
+          });
+          triggerToast(`${studentId} 학생 채점 임시 반영: ${newGrade || '미채점'}`, "채점");
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+
+    // ----------------------------------------------------
+    // PROFESSOR ACTION 1: SUBMIT / SAVE GRADES (WITH PASSWORD)
+    // ----------------------------------------------------
+    function openSubmitGradesModal() {
+      const submitted = currentRoster.filter(r => r.is_submitted);
+      const gradedCount = submitted.filter(r => r.grade && r.grade.trim() !== "").length;
+      
+      document.getElementById("submit-confirm-graded").innerText = gradedCount;
+      document.getElementById("submit-confirm-ungraded").innerText = submitted.length - gradedCount;
+
+      const pwdInput = document.getElementById("submit-grade-pwd");
+      pwdInput.value = "";
+      document.getElementById("submit-grade-error").classList.add("hidden");
+      document.getElementById("modal-submit-grade").classList.remove("hidden");
+      setTimeout(() => pwdInput.focus(), 50);
+    }
+
+    function closeSubmitGradesModal() {
+      document.getElementById("modal-submit-grade").classList.add("hidden");
+    }
+
+    async function handleSubmitGradesForm(e) {
+      e.preventDefault();
+      const pwd = document.getElementById("submit-grade-pwd").value;
+      const errEl = document.getElementById("submit-grade-error");
+
+      try {
+        const res = await fetch("/api/professor/batch-save-grades", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pwd })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          closeSubmitGradesModal();
+          triggerToast("💾 채점 내역이 데이터베이스에 안전하게 저장되었습니다!", "저장 성공");
+          await loadProfRoster(selectedHwId);
+        } else {
+          errEl.classList.remove("hidden");
+        }
+      } catch (err) {
+        alert("통신 오류가 발생했습니다.");
+      }
+    }
+
+    // ----------------------------------------------------
+    // PROFESSOR ACTION 2: PUBLISH / PRIVACY TOGGLE (DEFAULT PRIVATE)
+    // ----------------------------------------------------
+    function onTogglePublishClicked() {
+      if (!isGradePublished) {
+        openPublishGradesModal();
+      } else {
+        // One-click revoke back to private
+        revokePublishGrade();
+      }
+    }
+
+    function openPublishGradesModal() {
+      const pwdInput = document.getElementById("publish-grade-pwd");
+      pwdInput.value = "";
+      document.getElementById("publish-grade-error").classList.add("hidden");
+      document.getElementById("modal-publish-grade").classList.remove("hidden");
+      setTimeout(() => pwdInput.focus(), 50);
+    }
+
+    function closePublishGradesModal() {
+      document.getElementById("modal-publish-grade").classList.add("hidden");
+    }
+
+    async function handlePublishGradesForm(e) {
+      e.preventDefault();
+      const pwd = document.getElementById("publish-grade-pwd").value;
+      const errEl = document.getElementById("publish-grade-error");
+
+      try {
+        const res = await fetch("/api/professor/toggle-publish", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pwd, publish: true })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          isGradePublished = true;
+          closePublishGradesModal();
+          updatePublishStatusUI();
+          triggerToast("🎉 성적이 전원 학생에게 성공적으로 공개되었습니다!", "성적 공개");
+        } else {
+          errEl.classList.remove("hidden");
+        }
+      } catch (err) {
+        alert("통신 오류가 발생했습니다.");
+      }
+    }
+
+    async function revokePublishGrade() {
+      try {
+        const res = await fetch("/api/professor/toggle-publish", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ publish: false })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          isGradePublished = false;
+          updatePublishStatusUI();
+          triggerToast("성적이 비공개 상태로 안전하게 회수되었습니다.", "비공개 전환");
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function updatePublishStatusUI() {
+      const btn = document.getElementById("btn-publish-toggle");
+      const icon = document.getElementById("icon-publish-toggle");
+      const text = document.getElementById("text-publish-toggle");
+      const hint = document.getElementById("footer-grade-hint");
+
+      if (!btn) return;
+
+      if (isGradePublished) {
+        btn.className = "px-3 py-1.5 text-xs font-mono font-bold rounded transition-all flex items-center gap-1.5 bg-emerald-50 border border-emerald-300 text-emerald-800 shadow-sm hover:bg-emerald-100";
+        icon.innerText = "📢";
+        text.innerText = "성적 공개: 공개 중 (클릭하여 회수)";
+        if (hint) {
+          hint.innerHTML = `<span class="text-emerald-700 font-bold">📢 성적이 전원 학생에게 공개되었습니다.</span> 학생들이 로그인하여 각자의 성적과 피드백을 열람 중입니다. (상단 버튼으로 언제든 비공개 회수 가능)`;
+        }
+      } else {
+        btn.className = "px-3 py-1.5 text-xs font-mono font-semibold rounded transition-all flex items-center gap-1.5 bg-neutral-100 ruler-border text-neutral-700 hover:bg-neutral-200 shadow-sm";
+        icon.innerText = "🔒";
+        text.innerText = "성적 공개: 비공개";
+        if (hint) {
+          hint.innerHTML = `<span class="text-neutral-500 font-medium">🔒 성적은 기본적으로 【비공개 상태】이며 학생에게 보이지 않습니다.</span> 채점 완료 후 상단 【성적 공개】 버튼으로 비밀번호 검증 후 공개할 수 있습니다.`;
+        }
+      }
+    }
+
+    // ----------------------------------------------------
+    // PROFESSOR ACTION: PUBLISH NEW ASSIGNMENT (신규 과제 출제)
+    // ----------------------------------------------------
+    function openNewAssignmentModal() {
+      document.getElementById("new-hw-title").value = "";
+      document.getElementById("new-hw-desc").value = "";
+      
+      // Auto-suggest deadline: 7 days from now at 23:59 formatted for datetime-local
+      const d = new Date();
+      d.setDate(d.getDate() + 7);
+      d.setHours(23, 59, 0, 0);
+      const pad = (n) => String(n).padStart(2, "0");
+      const localIso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      document.getElementById("new-hw-deadline").value = localIso;
+
+      document.getElementById("new-hw-error").classList.add("hidden");
+      document.getElementById("modal-new-assignment").classList.remove("hidden");
+      setTimeout(() => document.getElementById("new-hw-title").focus(), 60);
+    }
+
+    function closeNewAssignmentModal() {
+      document.getElementById("modal-new-assignment").classList.add("hidden");
+    }
+
+    async function handleNewAssignmentForm(e) {
+      e.preventDefault();
+      const title = document.getElementById("new-hw-title").value.trim();
+      const course = document.getElementById("new-hw-course").value.trim();
+      let deadline = document.getElementById("new-hw-deadline").value.trim();
+      const desc = document.getElementById("new-hw-desc").value.trim();
+      const req = document.getElementById("new-hw-req").value.trim();
+      const errEl = document.getElementById("new-hw-error");
+      const errMsg = document.getElementById("new-hw-error-msg");
+      const submitBtn = document.getElementById("btn-submit-new-hw");
+
+      if (!title || !deadline) {
+        errMsg.innerText = "과제 제목과 마감 기한을 모두 입력해주세요.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      // Convert "YYYY-MM-DDTHH:mm" to "YYYY-MM-DD HH:mm"
+      if (deadline.includes("T")) {
+        deadline = deadline.replace("T", " ");
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<span>⏳</span> <span>과제 등록 중...</span>`;
+
+      try {
+        const res = await fetch("/api/assignments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: title,
+            course: course,
+            deadline: deadline,
+            description: desc,
+            requirements: req
+          })
+        });
+
+        const data = await res.json();
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<span>🚀</span> <span>과제 출제 및 배포</span>`;
+
+        if (res.ok && data.success) {
+          closeNewAssignmentModal();
+          triggerToast(`새 과제 [${title}] 출제 완료!`, "출제 성공");
+          
+          // Refresh assignments list and explicitly switch to the new one
+          await loadAssignments();
+          renderProfAssignmentDropdown(data.hw_id);
+          await loadProfRoster(data.hw_id);
+        } else {
+          errMsg.innerText = data.message || "과제 등록에 실패했습니다.";
+          errEl.classList.remove("hidden");
+        }
+      } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<span>🚀</span> <span>과제 출제 및 배포</span>`;
+        errMsg.innerText = "통신 중 오류가 발생했습니다: " + err.message;
+        errEl.classList.remove("hidden");
+      }
+    }
+
+    // ----------------------------------------------------
+    // PROFESSOR ACTION: EDIT CURRENT ASSIGNMENT (과제 정보 수정)
+    // ----------------------------------------------------
+    function openEditAssignmentModal() {
+      const hw = assignments.find(a => a.id === selectedHwId);
+      if (!hw) {
+        alert("수정할 과제를 먼저 선택해주세요.");
+        return;
+      }
+
+      document.getElementById("edit-hw-title").value = hw.title || "";
+      document.getElementById("edit-hw-course").value = hw.course || "소프트웨어 실무 프로젝트";
+      
+      let dl = hw.deadline || "";
+      if (dl.includes(" ") && !dl.includes("T")) {
+        dl = dl.replace(" ", "T");
+      }
+      document.getElementById("edit-hw-deadline").value = dl;
+      document.getElementById("edit-hw-desc").value = hw.description || "";
+      document.getElementById("edit-hw-req").value = hw.requirements || "";
+
+      document.getElementById("edit-hw-error").classList.add("hidden");
+      document.getElementById("modal-edit-assignment").classList.remove("hidden");
+      setTimeout(() => document.getElementById("edit-hw-title").focus(), 60);
+    }
+
+    function closeEditAssignmentModal() {
+      document.getElementById("modal-edit-assignment").classList.add("hidden");
+    }
+
+    async function handleEditAssignmentForm(e) {
+      e.preventDefault();
+      const title = document.getElementById("edit-hw-title").value.trim();
+      const course = document.getElementById("edit-hw-course").value.trim();
+      let deadline = document.getElementById("edit-hw-deadline").value.trim();
+      const desc = document.getElementById("edit-hw-desc").value.trim();
+      const req = document.getElementById("edit-hw-req").value.trim();
+      const errEl = document.getElementById("edit-hw-error");
+      const errMsg = document.getElementById("edit-hw-error-msg");
+      const submitBtn = document.getElementById("btn-submit-edit-hw");
+
+      if (!title || !deadline) {
+        errMsg.innerText = "과제 제목과 마감 기한을 모두 입력해주세요.";
+        errEl.classList.remove("hidden");
+        return;
+      }
+
+      if (deadline.includes("T")) {
+        deadline = deadline.replace("T", " ");
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<span>⏳</span> <span>수정사항 저장 중...</span>`;
+
+      try {
+        const res = await fetch(`/api/assignments/${selectedHwId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: title,
+            course: course,
+            deadline: deadline,
+            description: desc,
+            requirements: req
+          })
+        });
+
+        const data = await res.json();
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<span>💾</span> <span>수정사항 저장</span>`;
+
+        if (res.ok && data.success) {
+          closeEditAssignmentModal();
+          triggerToast(`과제 [${title}] 수정 완료!`, "수정 성공");
+          await loadAssignments();
+          renderProfAssignmentDropdown(selectedHwId);
+          await loadProfRoster(selectedHwId);
+        } else {
+          errMsg.innerText = data.message || "과제 수정에 실패했습니다.";
+          errEl.classList.remove("hidden");
+        }
+      } catch (err) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `<span>💾</span> <span>수정사항 저장</span>`;
+        alert("통신 중 오류가 발생했습니다: " + err.message);
+      }
+    }
+
+    // ----------------------------------------------------
+    // PROFESSOR ACTION: DELETE CURRENT ASSIGNMENT (과제 삭제)
+    // ----------------------------------------------------
+    function openDeleteAssignmentModal() {
+      const hw = assignments.find(a => a.id === selectedHwId);
+      if (!hw) {
+        alert("삭제할 과제를 먼저 선택해주세요.");
+        return;
+      }
+
+      document.getElementById("delete-hw-title-text").innerText = `[${hw.title}]`;
+      const pwdInput = document.getElementById("delete-hw-pwd");
+      pwdInput.value = "";
+      document.getElementById("delete-hw-error").classList.add("hidden");
+      document.getElementById("modal-delete-assignment").classList.remove("hidden");
+      setTimeout(() => pwdInput.focus(), 60);
+    }
+
+    function closeDeleteAssignmentModal() {
+      document.getElementById("modal-delete-assignment").classList.add("hidden");
+    }
+
+    async function handleDeleteAssignmentForm(e) {
+      e.preventDefault();
+      const pwd = document.getElementById("delete-hw-pwd").value.trim();
+      const errEl = document.getElementById("delete-hw-error");
+      const confirmBtn = document.getElementById("btn-confirm-delete-hw");
+
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = `<span>⏳</span> <span>과제 삭제 중...</span>`;
+
+      try {
+        const res = await fetch(`/api/assignments/${selectedHwId}`, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: pwd })
+        });
+
+        const data = await res.json();
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = `<span>🗑️</span> <span>과제 영구 삭제</span>`;
+
+        if (res.ok && data.success) {
+          closeDeleteAssignmentModal();
+          triggerToast("과제가 성공적으로 삭제되었습니다.", "삭제 성공");
+          
+          await loadAssignments();
+          const nextId = data.next_hw_id || (assignments.length > 0 ? assignments[0].id : "");
+          selectedHwId = nextId;
+          renderProfAssignmentDropdown(nextId);
+          if (nextId) {
+            await loadProfRoster(nextId);
+          } else {
+            currentRoster = [];
+            renderProfTable();
+            renderProfMobileCards();
+            updateProfMetrics();
+          }
+        } else {
+          errEl.classList.remove("hidden");
+        }
+      } catch (err) {
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = `<span>🗑️</span> <span>과제 영구 삭제</span>`;
+        alert("통신 중 오류가 발생했습니다: " + err.message);
+      }
+    }
+
+    // ----------------------------------------------------
+    // PREVIEW MODAL ENGINE
+    // ----------------------------------------------------
+    async function openPreviewModal(subId) {
+      const modal = document.getElementById("modal-preview");
+      const canvasEl = document.getElementById("preview-canvas");
+      const titleEl = document.getElementById("preview-file-title");
+      const metaEl = document.getElementById("preview-file-meta");
+      const badgeEl = document.getElementById("preview-file-type-badge");
+      const downloadLink = document.getElementById("preview-download-link");
+      const graderFooter = document.getElementById("preview-grader-footer");
+
+      modal.classList.remove("hidden");
+      canvasEl.innerHTML = `<div class="p-8 text-center text-xs font-mono text-neutral-500">미리보기 데이터를 불러오는 중...</div>`;
+
+      // Only professor sees grader footer
+      if (currentSession.role === "professor") {
+        graderFooter.classList.remove("hidden");
+      } else {
+        graderFooter.classList.add("hidden");
+      }
+
+      try {
+        const res = await fetch(`/api/preview/${subId}`);
+        const data = await res.json();
+        currentlyInspectingSub = data;
+
+        titleEl.innerText = data.filename;
+        metaEl.innerText = `학생: ${data.student_name} (${data.student_id}) · ${data.file_size} · 제출: ${data.submitted_at}`;
+        badgeEl.innerText = data.file_type;
+        downloadLink.href = `/api/download/${data.submission_id}`;
+
+        if (currentSession.role === "professor") {
+          document.getElementById("modal-grade-select").value = data.grade || "";
+          document.getElementById("modal-comment-input").value = data.comment || "";
+        }
+
+        if (data.file_type === "DOCX") {
+          badgeEl.className = "px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-blue-100 text-blue-800";
+          const paragraphsHtml = (data.docx_paragraphs || []).map(p => `<p class="leading-relaxed text-neutral-700">${p}</p>`).join("");
+          canvasEl.innerHTML = `
+            <div class="max-w-2xl mx-auto bg-white p-6 sm:p-10 ruler-border rounded shadow-sm space-y-4 font-sans text-xs">
+              <div class="border-b-2 border-blue-700 pb-3 flex items-center justify-between">
+                <div>
+                  <h3 class="text-base font-bold text-neutral-900">${data.filename}</h3>
+                  <p class="text-xs text-neutral-500 font-mono">제출자: ${data.student_name} (${data.student_id})</p>
+                </div>
+                <span class="px-2 py-1 bg-blue-50 text-blue-700 rounded font-bold font-mono text-[11px]">WORD DOCX</span>
+              </div>
+              <div class="space-y-2 pt-2">
+                ${paragraphsHtml || '<p class="text-neutral-400 italic">문서 내용이 비어 있거나 추출할 수 없습니다.</p>'}
+              </div>
+            </div>
+          `;
+        } else if (data.file_type === "ZIP") {
+          badgeEl.className = "px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-amber-100 text-amber-800";
+          const treeRows = (data.zip_tree || []).map(item => `
+            <div class="flex items-center justify-between py-1 px-2 hover:bg-neutral-50 rounded border-b border-neutral-100">
+              <span class="flex items-center gap-2 ${item.is_dir ? 'font-bold text-neutral-900' : 'text-neutral-700'}">
+                <span>${item.is_dir ? '📁' : '📄'}</span>
+                <span>${item.filename}</span>
+              </span>
+              <span class="text-neutral-400 text-[10px]">${item.file_size}</span>
+            </div>
+          `).join("");
+
+          canvasEl.innerHTML = `
+            <div class="max-w-2xl mx-auto bg-white p-4 sm:p-6 ruler-border rounded shadow-sm space-y-3 font-mono text-xs">
+              <div class="flex items-center justify-between border-b border-neutral-200 pb-2">
+                <span class="font-bold text-neutral-900">ZIP 압축파일 내부 구조 (Archive Inspector)</span>
+                <span class="text-[11px] text-neutral-500">${(data.zip_tree || []).length}개 항목</span>
+              </div>
+              <div class="space-y-0.5 max-h-[50vh] overflow-y-auto">
+                ${treeRows || '<div class="text-neutral-400 py-4 text-center">압축파일 내용이 없습니다.</div>'}
+              </div>
+            </div>
+          `;
+        } else {
+          // PDF or Other
+          badgeEl.className = "px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-red-100 text-red-800";
+          canvasEl.innerHTML = `
+            <div class="max-w-2xl mx-auto bg-white p-6 sm:p-10 ruler-border rounded shadow-sm space-y-4 font-sans text-xs text-neutral-800">
+              <div class="border-b border-neutral-200 pb-3 text-center space-y-1">
+                <span class="font-mono text-[10px] uppercase text-neutral-400">PRACTICE LAB REPORT</span>
+                <h3 class="text-base sm:text-lg font-bold text-neutral-900">${data.filename}</h3>
+                <p class="text-xs text-neutral-500 font-mono">제출 학생: ${data.student_name} (${data.student_id})</p>
+              </div>
+              <div class="space-y-2 leading-relaxed text-neutral-700 p-4 bg-neutral-50 ruler-border rounded">
+                <p>본 문서는 학생이 제출한 정식 PDF 과제 보고서입니다.</p>
+                <p class="font-mono text-[11px] text-neutral-500">제출 시각: ${data.submitted_at} · 파일 용량: ${data.file_size}</p>
+                <div class="pt-2">
+                  <a href="/api/download/${data.submission_id}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded btn-cobalt font-semibold text-xs">
+                    <span>⬇️</span> <span>전체 PDF 원본 파일 내려받기</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+      } catch (err) {
+        canvasEl.innerHTML = `<div class="p-6 text-center text-red-600 text-xs">미리보기 로드 실패</div>`;
+      }
+    }
+
+    function closePreviewModal() {
+      document.getElementById("modal-preview").classList.add("hidden");
+    }
+
+    async function saveModalGrading() {
+      if (!currentlyInspectingSub) return;
+      const grade = document.getElementById("modal-grade-select").value;
+      const comment = document.getElementById("modal-comment-input").value.trim();
+
+      await updateStudentGradeRow(currentlyInspectingSub.student_id, grade);
+      triggerToast(`${currentlyInspectingSub.student_name} 학생 채점이 반영되었습니다.`, "채점 완료");
+      closePreviewModal();
+      await loadProfRoster(selectedHwId);
+    }
+
+    // ----------------------------------------------------
+    // EXPORT & TOOLS
+    // ----------------------------------------------------
+    function downloadGradeCSV() {
+      window.TASKFLOW_DEMO.exportCsv(selectedHwId);
+      triggerToast("성적표 CSV 다운로드를 시작합니다.", "CSV 내보내기");
+    }
+
+    function downloadBatchZip() {
+      window.TASKFLOW_DEMO.exportZip(selectedHwId);
+      triggerToast("전체 과제 일괄 ZIP 다운로드를 시작합니다.", "ZIP 일괄 다운로드");
+    }
+
+    function copyMissingStudentsNotice() {
+      const missing = currentRoster.filter(r => !r.is_submitted);
+      if (missing.length === 0) {
+        triggerToast("모든 학생이 과제를 제출했습니다!", "알림");
+        return;
+      }
+
+      const hw = assignments.find(a => a.id === selectedHwId) || { title: "과제", deadline: "마감일" };
+      const listStr = missing.map((s, idx) => `${idx + 1}. ${s.student_id} ${s.name}`).join("\n");
+      const hostUrl = document.getElementById("lan-display-url").innerText;
+
+      const notice = `[${hw.title} · 과제 마감 독촉 안내]\n마감 기한: ${hw.deadline}\n현재까지 과제 첨부파일을 제출하지 않은 ${missing.length}명의 학생은 아래 링크에 접속하여 즉시 제출을 완료해 주세요:\n\n👉 접속 링크: ${hostUrl}\n\n[미제출자 명단]\n${listStr}`;
+
+      navigator.clipboard.writeText(notice).then(() => {
+        triggerToast(`미제출자 ${missing.length}명 독촉 양식이 복사되었습니다.`, "클립보드 복사");
+      });
+    }
+
+    function copySingleStudentNotice(studentId, name) {
+      const hw = assignments.find(a => a.id === selectedHwId) || { title: "과제" };
+      const hostUrl = document.getElementById("lan-display-url").innerText;
+      const notice = `[과제 독촉] ${name}(${studentId}) 학생, ${hw.title} 과제가 미제출 상태입니다. 즉시 링크(${hostUrl})로 접속해 제출해 주세요.`;
+      navigator.clipboard.writeText(notice).then(() => {
+        triggerToast(`${name} 학생 독촉 문구가 복사되었습니다.`, "복사 완료");
+      });
+    }
+
+    function triggerToast(text, tag = "SYS") {
+      const bar = document.getElementById("toast-bar");
+      document.getElementById("toast-tag").innerText = tag;
+      document.getElementById("toast-text").innerText = text;
+      bar.classList.remove("translate-y-12", "opacity-0");
+      bar.classList.add("translate-y-0", "opacity-100");
+      setTimeout(() => {
+        bar.classList.remove("translate-y-0", "opacity-100");
+        bar.classList.add("translate-y-12", "opacity-0");
+      }, 2200);
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closePreviewModal();
+        closeSubmitGradesModal();
+        closePublishGradesModal();
+        closeNewAssignmentModal();
+        closeEditAssignmentModal();
+        closeDeleteAssignmentModal();
+      }
+    });
+  </script>
+</body>
+</html>
