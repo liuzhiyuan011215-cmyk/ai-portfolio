@@ -1,18 +1,12 @@
 :root {
   --bg: #faf9f6;
   --surface: #ffffff;
-  --surface-muted: #f3f2ee;
+  --surface-muted: #f4f3ef;
   --ink: #18181b;
   --ink-secondary: #52525b;
   --ink-muted: #71717a;
-  --border: #e4e4e7;
-  --border-strong: #d4d4d8;
-  --accent: #1d4ed8;
-  --accent-soft: #eff6ff;
-  --green: #15803d;
-  --green-soft: #f0fdf4;
-  --amber: #b45309;
-  --amber-soft: #fffbeb;
+  --border: #e6e5e0;
+  --border-strong: #d4d3cd;
   --radius: 10px;
   --max-w: 1020px;
 }
@@ -31,12 +25,14 @@ body {
 }
 
 a {
-  color: var(--accent);
-  text-decoration: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
 }
 
 a:hover {
-  text-decoration: underline;
+  text-decoration-color: var(--ink);
 }
 
 .container {
@@ -63,11 +59,11 @@ a:hover {
 
 .course-badge {
   display: inline-block;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid #bfdbfe;
+  color: var(--ink-secondary);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -201,7 +197,7 @@ a:hover {
 }
 
 .search-input:focus {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
 
@@ -220,7 +216,7 @@ a:hover {
 }
 
 .project-card.featured {
-  border-left: 4px solid var(--accent);
+  border-color: var(--border-strong);
 }
 
 .card-head {
@@ -242,36 +238,50 @@ a:hover {
 
 .period-pill {
   font-size: 12px;
-  font-weight: 600;
-  color: var(--ink-secondary);
+  font-weight: 500;
+  color: var(--ink-muted);
   background: var(--surface-muted);
   padding: 2px 8px;
-  border-radius: 6px;
+  border-radius: 5px;
 }
 
 .featured-pill {
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 2px 8px;
-  border-radius: 6px;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--ink);
+  padding: 1px 8px;
+  border-radius: 5px;
 }
 
 .live-pill {
-  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: var(--green);
-  background: var(--green-soft);
-  border: 1px solid #bbf7d0;
-  padding: 2px 8px;
-  border-radius: 6px;
+  letter-spacing: 0.03em;
+  color: var(--ink-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  padding: 1px 8px;
+  border-radius: 5px;
+}
+
+.live-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
 }
 
 .project-title {
   margin: 0;
   font-size: 20px;
   font-weight: 700;
+  letter-spacing: -0.015em;
   line-height: 1.3;
 }
 
@@ -302,13 +312,14 @@ a:hover {
 }
 
 .btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--ink);
+  border-color: var(--ink);
   color: #ffffff;
 }
 
 .btn-primary:hover {
-  background: #1e40af;
+  background: #3f3f46;
+  border-color: #3f3f46;
   color: #ffffff;
 }
 
@@ -344,14 +355,14 @@ a:hover {
 
 .tag {
   font-size: 12px;
-  color: var(--ink-secondary);
+  color: var(--ink-muted);
   background: var(--surface-muted);
   padding: 2px 8px;
   border-radius: 5px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* 4-step Story Grid (Professor's #1 emphasis) */
+/* 4-step Story Grid: monochrome typographic hierarchy, no rainbow blocks */
 .story-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -364,17 +375,19 @@ a:hover {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 12px 14px;
+  padding: 13px 15px;
 }
 
 .story-step.iteration {
-  background: var(--amber-soft);
-  border-color: #fde68a;
+  background: var(--surface);
+  border-color: var(--border-strong);
+  border-left: 3px solid var(--ink);
 }
 
 .story-step.result {
-  background: var(--green-soft);
-  border-color: #bbf7d0;
+  background: var(--surface);
+  border-color: var(--border-strong);
+  border-left: 3px solid var(--ink-secondary);
 }
 
 .story-label {
@@ -382,26 +395,28 @@ a:hover {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: var(--ink-secondary);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink-muted);
   margin-bottom: 6px;
 }
 
-.story-step.iteration .story-label {
-  color: var(--amber);
-}
-
+.story-step.iteration .story-label,
 .story-step.result .story-label {
-  color: var(--green);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .story-text {
   margin: 0;
   font-size: 13.8px;
+  color: var(--ink-secondary);
+  line-height: 1.62;
+}
+
+.story-step.iteration .story-text,
+.story-step.result .story-text {
   color: var(--ink);
-  line-height: 1.6;
 }
 
 /* Extensibility section */
@@ -431,8 +446,10 @@ a:hover {
 
 .summary-hint {
   font-size: 13px;
-  color: var(--accent);
+  color: var(--ink-secondary);
   font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .system-note-body {
