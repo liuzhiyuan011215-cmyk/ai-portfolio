@@ -4,90 +4,151 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LIU ZHIYUAN · AI 데이터 서사 &amp; Vibe Coding 포트폴리오</title>
-  <meta name="description" content="문제 인식부터 AI 협업·시행착오·배포까지 한 페이지에 기록한 LIU ZHIYUAN(유지원)의 프로젝트 포트폴리오" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <meta name="description" content="문제 정의부터 AI 협업·시행착오·배포까지, 실제 라이브 데모와 스토리를 한 페이지에 담은 LIU ZHIYUAN(유지원)의 포트폴리오" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Serif+KR:wght@500;600;700&display=swap" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
-  <header class="hero">
-    <div class="container">
-      <div class="hero-top">
-        <span class="course-badge" id="owner-course"></span>
-        <div class="hero-links">
-          <a id="github-link" href="#" target="_blank" rel="noopener noreferrer">GitHub 프로필 ↗</a>
-          <a id="email-link" href="#">Email</a>
+  <nav class="nav" aria-label="주요 탐색">
+    <div class="wrap nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true">LZ</span>
+        <span class="brand-name">LIU ZHIYUAN 포트폴리오</span>
+      </a>
+      <div class="nav-right">
+        <div class="nav-links">
+          <a href="#projects">프로젝트</a>
+          <a href="#architecture">확장 구조</a>
+          <a id="nav-github" href="#" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+        </div>
+        <div class="view-pill" role="group" aria-label="보기 모드">
+          <button type="button" class="view-btn active" data-view="gallery">갤러리</button>
+          <button type="button" class="view-btn" data-view="story">스토리 전체</button>
         </div>
       </div>
-      <h1 id="owner-name"></h1>
-      <p class="affiliation" id="owner-affiliation"></p>
-      <p class="tagline" id="owner-tagline"></p>
-      <p class="intro" id="owner-intro"></p>
+    </div>
+  </nav>
 
-      <div class="stats" id="stats" aria-label="포트폴리오 요약"></div>
+  <header class="hero" id="top">
+    <div class="wrap hero-grid">
+      <div class="hero-left">
+        <p class="eyebrow">
+          <span class="eyebrow-dot" aria-hidden="true"></span>
+          <span id="owner-course"></span>
+        </p>
+
+        <h1 class="hero-title">
+          <span id="headline-1"></span><br />
+          <span id="headline-2"></span>
+        </h1>
+
+        <p class="hero-sub">LIU ZHIYUAN (유지원) · 국립한국교통대학교 소프트웨어전공</p>
+        <p class="hero-intro" id="owner-intro"></p>
+
+        <form class="search-bar" id="search-form" role="search">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="프로젝트, 문제, 기술 검색 — 예: 환각, Ollama, CSV"
+            aria-label="프로젝트 검색"
+          />
+          <button type="submit" class="search-submit">찾기 →</button>
+        </form>
+
+        <div class="chip-row">
+          <div class="filters" id="category-filters" role="tablist"></div>
+          <button type="button" class="chip-accent" id="demo-only-btn">라이브 데모만 보기</button>
+        </div>
+
+        <div class="metrics" id="stats" aria-label="포트폴리오 요약 지표"></div>
+      </div>
+
+      <div class="hero-collage" aria-label="대표 프로젝트 미리보기">
+        <div class="collage-main">
+          <img src="previews/hero-studio.jpg" alt="AI 데이터 서사 및 Vibe Coding 작업 공간 일러스트" />
+          <span class="collage-tag">AI Storytelling · 2026</span>
+        </div>
+        <button type="button" class="collage-sub" data-open-id="campuse-place">
+          <img src="previews/campuse-place.jpg" alt="교통대 꿀팁 모음 실제 화면" />
+          <span class="collage-tag">교통대 꿀팁 모음</span>
+        </button>
+        <button type="button" class="collage-sub" data-open-id="knut-campus-guide">
+          <img src="previews/knut-campus-guide.jpg" alt="KNUT 캠퍼스 꿀팁 가이드 실제 화면" />
+          <span class="collage-tag">KNUT 꿀팁 가이드</span>
+        </button>
+      </div>
     </div>
   </header>
 
-  <main class="container">
-    <section class="toolbar" aria-label="프로젝트 필터 및 검색">
-      <div class="filters" id="category-filters" role="tablist"></div>
-      <div class="toolbar-right">
-        <label class="toggle-demo">
-          <input type="checkbox" id="demo-only" />
-          <span>라이브 데모만 보기</span>
-        </label>
-        <input
-          type="search"
-          id="search-input"
-          class="search-input"
-          placeholder="프로젝트·기술·문제 키워드 검색..."
-          aria-label="프로젝트 검색"
-        />
+  <main class="wrap">
+    <section id="projects" class="projects-section" aria-label="프로젝트 아카이브">
+      <div class="section-head">
+        <div>
+          <p class="section-kicker">PROJECTS &amp; STORIES</p>
+          <h2 class="section-title">직접 만들고 배포한 프로젝트</h2>
+        </div>
+        <p class="section-hint">화면을 누르면 4단계 스토리(Why → Problem → AI 수정 과정 → Result)가 열립니다.</p>
       </div>
+
+      <div id="projects-root" aria-live="polite"></div>
     </section>
 
-    <section class="projects-list" id="projects-list" aria-live="polite"></section>
-
-    <section class="system-note" aria-label="확장 가능한 포트폴리오 구조">
-      <details>
-        <summary>
-          <span>이 포트폴리오에 새 프로젝트를 추가하는 방법 (코드 수정 없이 확장)</span>
-          <span class="summary-hint">projects.json 구조 보기</span>
-        </summary>
-        <div class="system-note-body">
-          <p>
-            모든 프로젝트 카드와 스토리(Why · Problem · Iteration · Result)는
-            <code>projects.json</code> 파일에서 자동으로 렌더링됩니다.
-            앞으로 새 프로젝트를 만들면 HTML/CSS를 건드리지 않고 <code>projects.json</code> 배열에
-            항목 하나만 추가해 <code>git push</code>하면 즉시 페이지에 반영됩니다.
+    <section id="architecture" class="arch-section" aria-label="확장 가능한 포트폴리오 구조">
+      <div class="arch-card">
+        <div class="arch-text">
+          <p class="section-kicker">EXTENSIBLE ARCHIVE</p>
+          <h2 class="arch-title">새 프로젝트가 생길 때마다,<br />JSON 한 항목만 추가합니다</h2>
+          <p class="arch-desc">
+            HTML이나 CSS를 고칠 필요 없이 <code>projects.json</code> 배열에 새 프로젝트 정보와
+            4단계 스토리, 화면 캡처 경로만 추가해 <code>git push</code>하면 이 페이지에 바로 반영됩니다.
           </p>
-          <pre><code>{
-  "id": "new-project",
-  "title": "새 프로젝트 이름",
+          <div class="arch-links">
+            <a id="github-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">GitHub 프로필 ↗</a>
+            <a id="email-link" href="#" class="btn btn-ghost btn-sm"></a>
+          </div>
+        </div>
+        <pre class="code-panel"><code>{
+  "id": "next-project",
+  "title": "새 프로젝트",
   "period": "2027 · 개인 프로젝트",
   "category": "venture",
-  "summary": "한 줄 요약",
-  "role": "본인 역할",
-  "tags": ["Python", "AI"],
-  "demos": [{ "label": "라이브 데모 열기", "url": "https://..." }],
-  "repos": [{ "label": "GitHub 코드", "url": "https://github.com/..." }],
+  "image": "previews/next-project.jpg",
+  "demos": [{ "label": "라이브 데모", "url": "https://..." }],
   "story": {
-    "why": "왜 만들었는지",
+    "why": "왜 시작했는지",
     "problem": "직면한 문제",
     "iteration": "AI 협업·시행착오·수정 과정",
     "result": "최종 결과와 검증"
   }
 }</code></pre>
-        </div>
-      </details>
+      </div>
     </section>
   </main>
 
   <footer class="footer">
-    <div class="container footer-inner">
-      <span>LIU ZHIYUAN (유지원) · AI 데이터 서사 &amp; Vibe Coding Portfolio</span>
-      <span>Built as a single-page JSON-driven archive on GitHub Pages</span>
+    <div class="wrap footer-inner">
+      <span>LIU ZHIYUAN (유지원) · 국립한국교통대학교 소프트웨어전공</span>
+      <span>2026-2학기 AI 데이터 서사 · Vibe Coding · GitHub Pages</span>
     </div>
   </footer>
 
-  <script src="app.js?v=4"></script>
+  <!-- Immersive Story Reader Modal -->
+  <div class="modal-backdrop" id="story-modal" hidden>
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-top">
+        <span class="modal-period" id="modal-period"></span>
+        <button type="button" class="modal-close" id="modal-close" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js?v=6"></script>
 </body>
 </html>

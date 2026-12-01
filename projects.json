@@ -1,10 +1,12 @@
 {
   "owner": {
-    "name": "LIU ZHIYUAN (유지원)",
+    "name": "LIU ZHIYUAN",
+    "koreanName": "유지원",
     "affiliation": "국립한국교통대학교 소프트웨어전공",
-    "course": "2026-2학기 AI 데이터 서사 · Vibe Coding",
-    "tagline": "문제를 정의하고, AI와 반복 검증해 끝까지 배포하는 프로젝트 아카이브",
-    "intro": "한 학기 동안 진행한 수업 프로젝트와 개인 확장 작업을 한 페이지에 정리했습니다. 단순 완성본만 올리지 않고, 각 프로젝트를 왜 시작했는지·어떤 문제를 만났는지·Vibe Coding으로 어떻게 시행착오를 거쳐 해결했는지까지 기록했습니다.",
+    "course": "2026-2학기 · AI 데이터 서사 & Vibe Coding",
+    "headlineLine1": "문제를 정의하고,",
+    "headlineLine2": "AI와 검증해 배포하다",
+    "intro": "한 학기 동안 직접 기획·구현·배포한 7개의 프로젝트 아카이브입니다. 완성된 라이브 데모뿐 아니라 왜 만들었는지, 어떤 시행착오를 거쳐 고쳤는지까지 함께 담았습니다.",
     "githubProfile": "https://github.com/liuzhiyuan011215-cmyk",
     "email": "liuzhiyuan011215@gmail.com"
   },
@@ -17,18 +19,21 @@
   "projects": [
     {
       "id": "campuse-place",
-      "title": "교통대 꿀팁 모음 (팀 통합 플랫폼)",
-      "period": "11~13주차 · 팀 프로젝트",
+      "title": "교통대 꿀팁 모음",
+      "subtitle": "팀원 4명의 캠퍼스 가이드를 하나로 통합한 웹 플랫폼",
+      "period": "11–13주차 · 팀 프로젝트",
       "category": "course",
       "featured": true,
-      "summary": "수강생들이 직접 모은 충주캠퍼스 맛집·숨은 장소·강의실 정보를 팀원 4명의 결과물로 통합해 배포한 웹 서비스",
-      "role": "중국어(유학생) 모드 데이터 173곳·생활 꿀팁 5선 통합 제공, 추가 기능 PR #2(혼밥 필터·오늘의 랜덤 추천·테스트) 작성",
+      "image": "previews/campuse-place.jpg",
+      "summary": "수강생이 직접 수집한 충주캠퍼스 맛집·숨은 장소·강의실 정보를 팀원 4명의 결과물로 통합해 배포했습니다.",
+      "highlight": "173곳 중문 번역·유학생 팁 5선 통합 + 혼밥 필터·오늘의 랜덤 추천 PR #2 기여",
+      "role": "중국어(유학생) 모드 데이터 173곳·생활 꿀팁 5선 통합 제공, 추가 기능 PR #2(혼밥 필터·랜덤 추천·테스트) 작성",
       "tags": ["React/TS", "i18n(한/중/영)", "Supabase", "GitHub Pages", "팀 협업 PR"],
       "demos": [
-        { "label": "라이브 데모 열기", "url": "https://skyhy0228.github.io/campuse_place/" }
+        { "label": "라이브 데모", "url": "https://skyhy0228.github.io/campuse_place/" }
       ],
       "repos": [
-        { "label": "GitHub 코드", "url": "https://github.com/liuzhiyuan011215-cmyk/campuse_place" }
+        { "label": "GitHub", "url": "https://github.com/liuzhiyuan011215-cmyk/campuse_place" }
       ],
       "story": {
         "why": "각자 따로 만든 캠퍼스 가이드 웹사이트마다 장점(지도, 디자인, 유학생 번역)이 달랐기 때문에, 실제 학교 학생들이 일상에서 쓸 수 있는 하나의 플랫폼으로 합칠 필요가 있었습니다.",
@@ -39,18 +44,21 @@
     },
     {
       "id": "knut-campus-guide",
-      "title": "KNUT 캠퍼스 꿀팁 가이드 (유학생 모드)",
-      "period": "7~10주차 · 개인 프로젝트",
+      "title": "KNUT 캠퍼스 꿀팁 가이드",
+      "subtitle": "250건 비정형 데이터를 178곳으로 정규화한 한/중 가이드",
+      "period": "7–10주차 · 개인 프로젝트",
       "category": "course",
-      "featured": true,
-      "summary": "250건의 비정형 추천 데이터를 환각 없이 178곳으로 정규화하고, 한국어·중국어 원클릭 전환을 지원하는 단일 파일 웹 가이드",
+      "featured": false,
+      "image": "previews/knut-campus-guide.jpg",
+      "summary": "전 수강생 추천 250건을 추측 없이 178곳으로 정제하고, 한국어·중국어 원클릭 전환과 2단 필터를 구현했습니다.",
+      "highlight": "AI 환각 방지 원칙(원문 외 추측 금지) + 확정/참고 2단 필터(Tiered Filter)",
       "role": "데이터 정규화 원칙 설계, 250→178건 정제 및 합계 검증, 178곳 중문 번역·UI 검증",
       "tags": ["데이터 정규화", "환각 방지", "한/중 전환", "단일 HTML", "GitHub Pages"],
       "demos": [
-        { "label": "라이브 데모 열기", "url": "https://liuzhiyuan011215-cmyk.github.io/knut-campus-guide/" }
+        { "label": "라이브 데모", "url": "https://liuzhiyuan011215-cmyk.github.io/knut-campus-guide/" }
       ],
       "repos": [
-        { "label": "GitHub 코드", "url": "https://github.com/liuzhiyuan011215-cmyk/knut-campus-guide" }
+        { "label": "GitHub", "url": "https://github.com/liuzhiyuan011215-cmyk/knut-campus-guide" }
       ],
       "story": {
         "why": "전 수강생이 모은 250건의 추천 엑셀은 중복과 자유 서술이 뒤섞여 있어, 신입생과 유학생이 '혼밥 가능·예산 8,000원 이하' 같은 조건으로 바로 찾기가 불가능했습니다.",
@@ -61,15 +69,18 @@
     },
     {
       "id": "matching-logic",
-      "title": "인연(因緣) — 2단계 매칭 알고리즘 & 로컬 LLM",
-      "period": "7~10주차 · Vibe Coding 프로젝트",
+      "title": "인연(因緣) 매칭 시스템",
+      "subtitle": "2단계 규칙 알고리즘 + 로컬 LLM 추천 사유 생성 웹",
+      "period": "7–10주차 · Vibe Coding",
       "category": "course",
-      "featured": true,
-      "summary": "규칙 기반 2단계 필터·6차원 가중치 점수 계산과 로컬 Ollama LLM 추천 사유 생성(미연결 시 내장 요약 폴백)을 결합한 소개팅 매칭 웹",
+      "featured": false,
+      "image": "previews/matching-logic.jpg",
+      "summary": "점수·순위는 결정론적 규칙 알고리즘으로 고정하고, 로컬 LLM은 확정된 사실만 해설하도록 분리 설계했습니다.",
+      "highlight": "LLM 점수 환각 차단 · 필수 조건 자동 가중치 정규화 · 3단계 폴백",
       "role": "하드 필터링·자카드 유사도·가중치 정규화 설계, 로컬 Ollama 프록시 및 3단계 폴백 구현",
-      "tags": ["JavaScript", "Node.js", "Ollama(로컬 LLM)", "자카드 유사도", "Fallback 설계"],
+      "tags": ["JavaScript", "Node.js", "Ollama(로컬 LLM)", "자카드 유사도", "Fallback"],
       "demos": [
-        { "label": "라이브 데모 열기", "url": "demos/matching-logic/index.html" }
+        { "label": "라이브 데모", "url": "demos/matching-logic/index.html" }
       ],
       "repos": [],
       "story": {
@@ -81,17 +92,20 @@
     },
     {
       "id": "cardmaker",
-      "title": "CardMaker — 사전 검증 Anki 학습 카드 생성기",
-      "period": "12~14주차 · 창업 프로젝트 · 졸업작품",
+      "title": "CardMaker",
+      "subtitle": "스캔본 PDF 단어장 → 사전 검증 Anki 카드 생성 데스크톱 앱",
+      "period": "12–14주차 · 창업 · 졸업작품",
       "category": "venture",
-      "featured": true,
-      "summary": "스캔본 PDF 단어장을 OCR·LLM으로 추출한 뒤, 오프라인·공식 사전으로 교차 검증해 오답(환각)을 걸러내는 데스크톱 앱",
+      "featured": false,
+      "image": "previews/cardmaker.jpg",
+      "summary": "OCR과 LLM으로 단어를 추출한 뒤 공식·오프라인 사전으로 대조 검증해 오답 카드를 걸러내는 학습 도구입니다.",
+      "highlight": "사전 4종 교차 검증 · Windows 호환 및 오탐 버그 수정 · pytest 238개",
       "role": "기획·사전 검증 아키텍처 설계·Windows 호환/오탐 버그 직접 수정·테스트 238개 검증",
       "tags": ["Python", "PySide6", "OCR", "LLM 환각 검증", "SQLite", "pytest 238"],
       "demos": [],
-      "demoNote": "데스크톱 앱 (Windows/macOS)",
+      "demoNote": "데스크톱 앱 (Win/macOS)",
       "repos": [
-        { "label": "GitHub 코드 · 스크린샷", "url": "https://github.com/liuzhiyuan011215-cmyk/CardMaker" }
+        { "label": "GitHub", "url": "https://github.com/liuzhiyuan011215-cmyk/CardMaker" }
       ],
       "story": {
         "why": "유학생이 PDF·스캔본 단어장으로 Anki 카드를 만들 때 수작업 시간이 너무 오래 걸렸습니다. 이 불편을 해결한 졸업작품을 누구나 설정 없이 바로 쓸 수 있는 창업 아이템으로 확장했습니다.",
@@ -102,16 +116,19 @@
     },
     {
       "id": "midterm-systems",
-      "title": "실기 시험 2종 — 강의실 예약 · 도서관 대출 시스템",
-      "period": "9주차 · 중간 실기 시험 (화/수 2과제)",
+      "title": "실기 시험 2종 · 예약 & 대출",
+      "subtitle": "강의실 예약 · 도서관 대출 규칙 엔진과 모바일 대응 웹",
+      "period": "9주차 · 중간 실기 시험",
       "category": "exam",
       "featured": false,
-      "summary": "제한 시간 안에 복잡한 예약·연체·대출 정지 규칙을 Python 클래스로 구현하고, PC·모바일 대응 웹 화면까지 GitHub Pages에 배포한 실기 결과물",
+      "image": "previews/room-booking.jpg",
+      "summary": "제한 시간 안에 시간 겹침·연체 정지 기간 겹침 등 까다로운 상태 규칙을 구현하고 웹으로 배포했습니다.",
+      "highlight": "경계값 체크리스트로 AI 로직 교정 · 스마트폰 실기 접속 후 반응형 수정",
       "role": "요구사항 경계 조건 분해·체크리스트 검증·모바일 UI 수정 및 GitHub Pages 배포",
       "tags": ["Python", "상태·경계 규칙", "HTML/CSS/JS", "모바일 대응", "GitHub Pages"],
       "demos": [
-        { "label": "강의실 예약 데모", "url": "https://liuzhiyuan011215-cmyk.github.io/room-booking/" },
-        { "label": "도서관 대출 데모", "url": "https://liuzhiyuan011215-cmyk.github.io/library-loan/" }
+        { "label": "강의실 예약", "url": "https://liuzhiyuan011215-cmyk.github.io/room-booking/" },
+        { "label": "도서관 대출", "url": "https://liuzhiyuan011215-cmyk.github.io/library-loan/" }
       ],
       "repos": [
         { "label": "예약 코드", "url": "https://github.com/liuzhiyuan011215-cmyk/room-booking" },
@@ -126,15 +143,18 @@
     },
     {
       "id": "taskflow",
-      "title": "과제 제출 및 확인 시스템 (TaskFlow)",
+      "title": "TaskFlow 과제 확인 시스템",
+      "subtitle": "교수·학생 권한 분리 · 실시간 채점 · CSV 성적표 내보내기",
       "period": "4주차 · 실습 1 프로젝트",
       "category": "course",
       "featured": false,
-      "summary": "교수·학생 권한을 엄격히 분리하고 파일 미리보기·채점·성적 공개 전환·CSV 성적표 내보내기를 지원하는 웹 시스템 (웹 데모: professor / admin123, 학생 20261001 / 123456)",
+      "image": "previews/taskflow.jpg",
+      "summary": "수강생 32명 과제 제출·채점·성적 공개 전환을 지원하는 웹 시스템입니다. (교수 professor/admin123 · 학생 20261001/123456)",
+      "highlight": "macOS 5000포트 충돌 자동 회피 · UTF-8-BOM 한글 CSV · 브라우저 데모 포팅",
       "role": "권한 분리·LAN 접속 흐름 설계, macOS 포트 충돌·CSV 한글 깨짐 해결 및 정적 데모 포팅",
       "tags": ["Python", "Flask", "SQLite", "권한 분리", "UTF-8-BOM CSV"],
       "demos": [
-        { "label": "웹 데모 열기", "url": "demos/taskflow/index.html" }
+        { "label": "라이브 데모", "url": "demos/taskflow/index.html" }
       ],
       "repos": [],
       "story": {
@@ -146,18 +166,21 @@
     },
     {
       "id": "dino-game",
-      "title": "공룡 달리기 웹 게임 (GitHub Pages 첫 배포)",
-      "period": "초반 실습 · 배포 연습",
+      "title": "공룡 달리기 웹 게임",
+      "subtitle": "Canvas 2D 단일 파일 · GitHub Pages 첫 공개 배포",
+      "period": "초반 실습 · 배포 파이프라인",
       "category": "course",
       "featured": false,
-      "summary": "외부 라이브러리 없이 Canvas 2D 단일 HTML 파일로 제작해 GitHub Pages와 모바일 데이터 접속까지 검증한 웹 게임",
+      "image": "previews/dino-game.jpg",
+      "summary": "외부 라이브러리 없이 단일 HTML로 만들고, 모바일 터치 조작과 LTE/5G 외부 접속까지 검증한 첫 배포작입니다.",
+      "highlight": "모바일 점프/숙이기 터치 UI 추가 · Wi-Fi 끄고 외부 모바일망 실접속 검증",
       "role": "단일 파일 Canvas 구현, 모바일 터치 버튼 추가 및 LTE/5G 외부 접속 검증",
       "tags": ["HTML5 Canvas", "Vanilla JS", "모바일 대응", "GitHub Pages"],
       "demos": [
-        { "label": "라이브 데모 열기", "url": "https://liuzhiyuan011215-cmyk.github.io/dino-game/" }
+        { "label": "라이브 데모", "url": "https://liuzhiyuan011215-cmyk.github.io/dino-game/" }
       ],
       "repos": [
-        { "label": "GitHub 코드", "url": "https://github.com/liuzhiyuan011215-cmyk/dino-game" }
+        { "label": "GitHub", "url": "https://github.com/liuzhiyuan011215-cmyk/dino-game" }
       ],
       "story": {
         "why": "로컬에서만 돌아가는 코드를 넘어, 누구에게나 URL 하나만 보내면 바로 실행되는 외부 배포 파이프라인을 처음부터 끝까지 익히기 위한 실습이었습니다.",
