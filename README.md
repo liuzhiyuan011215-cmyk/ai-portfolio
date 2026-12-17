@@ -14,3 +14,18 @@
 ## 새 프로젝트 추가 방법
 1. `projects.json`의 `projects` 배열 맨 앞에 새 항목을 추가합니다.
 2. `git add projects.json && git commit -m "add: 새 프로젝트" && git push` 하면 GitHub Pages에 자동 배포됩니다.
+
+## 기술 스택
+- HTML5 / CSS3 / Vanilla JavaScript (프레임워크 없는 정적 웹)
+- JSON 기반 데이터 분리 (`projects.json`) · GitHub Pages 배포
+
+## 로컬 실행 방법
+```bash
+git clone https://github.com/liuzhiyuan011215-cmyk/ai-portfolio.git
+cd ai-portfolio
+python3 -m http.server 8000
+# 브라우저에서 http://localhost:8000 접속
+```
+
+## 본인 역할
+- 개인 과제 (100% 본인 기획·구조 설계·데이터 정리·GitHub Pages 배포)
